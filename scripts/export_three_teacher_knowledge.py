@@ -47,6 +47,31 @@ def _condition_text(value: str | list[str]) -> str:
     return value if isinstance(value, str) else "、".join(value)
 
 
+def _budget_decomposition(release: Path, card: dict, pages: dict, source: dict) -> tuple[str, list[str]]:
+    reviewed_pages = {row["page_id"]: row for row in read_json(release / "data/pdf-visual-review.json")["reviewed_pages"]}
+    peng = Path(read_json(release / "source-lock.json")["roots"]["peng"])
+    records = (peng / "Data/pages.jsonl").read_text(encoding="utf-8-sig").splitlines()
+    excerpts = (
+        ("BG-066", "按淡旺季分解", "按季节分配各月目标。"),
+        ("BG-067", "累计滚动平均分解", "月初按月均领任务，月末对照累计进度。"),
+    )
+    paragraphs = []
+    for page_id, quote, summary in excerpts:
+        page = pages[page_id]
+        review = reviewed_pages[page_id]
+        number = page["physical_page"]
+        record = json.loads(records[page["record_ref"]["line1"] - 1])
+        if (page_id not in card["source_refs"] or page["unified_source_id"] != source["unified_source_id"]
+                or review["source_id"] != source["unified_source_id"] or review["physical_page"] != number
+                or review["original_pdf_sha256"] != source["raw_sha256"]
+                or record["id"] != page_id or record["page"] != number or quote not in record["text"]):
+            raise ValueError(f"invalid budget decomposition source: {page_id}")
+        paragraphs.append(f"PDF 第 {number} 页课件原文：『{quote}』\n方法摘要：{summary}")
+    paragraphs.append("两页均为课件中的教学示意，实际预算须按本店经营条件设定。")
+    numbers = "、".join(str(pages[page_id]["physical_page"]) for page_id, _, _ in excerpts)
+    return f"PDF 第 {numbers} 页", paragraphs
+
+
 def export_release(release: Path) -> dict:
     reviewed_count = verify_release(release)
     data = release / "data"
@@ -84,11 +109,14 @@ def export_release(release: Path) -> dict:
                 or sources[source_id]["raw_sha256"] != evidence["source_sha256"]):
             raise ValueError(f"course evidence provider/source mismatch: {card_id}")
 
-        quote_type = "课件文本节选" if teacher == "PZL" else "课程转写节选"
-        paragraphs = [f"复核摘要：{evidence['point']}", f"{quote_type}：\n{evidence['quote']}"]
-        condition = _condition_text(card["applicable_when"])
-        if condition:
-            paragraphs.append(f"适用条件或边界（知识库整理）：{condition}")
+        if card_id == "PZL:K38":
+            section, paragraphs = _budget_decomposition(release, card, pages, sources[source_id])
+        else:
+            quote_type = "课件文本节选" if teacher == "PZL" else "课程转写节选"
+            paragraphs = [f"复核摘要：{evidence['point']}", f"{quote_type}：\n{evidence['quote']}"]
+            condition = _condition_text(card["applicable_when"])
+            if condition:
+                paragraphs.append(f"适用条件或边界（知识库整理）：{condition}")
         limits = [row["rule"] for row in guards["cards"].get(card_id, [])]
         if limits:
             paragraphs.append("使用限制（知识库整理）：" + "；".join(limits))

@@ -285,7 +285,7 @@ class SharedKnowledgeTests(unittest.TestCase):
         data = {"version": "v1.0.4", "cards": {
             "PZL:K01": {"title": "收益管理课", "section": "PDF 第 9 页", "teacher": "彭占利",
                         "topic": "动态定价", "text": "用预订节奏判断需求。"},
-            "WYH:HOK-000002": {"title": "运营课", "section": "转写稿第 10 行", "teacher": "魏云豪",
+            "WYH:HOK-000002": {"title": "运营课", "section": "检查剩余库存（转写稿第 10–13 行）", "teacher": "魏云豪",
                                "topic": "动态定价", "text": "检查剩余房量。"},
         }, "routes": [{"groups": [["定价"]], "priority": 50, "related": [], "limits": [],
                         "supports": ["PZL:K01", "WYH:HOK-000002"]}]}
@@ -296,9 +296,16 @@ class SharedKnowledgeTests(unittest.TestCase):
         self.assertEqual(result["status"], "ok")
         kwargs = dict(account_id="s14-a", chat_id="oc_test_a", sender_id="ou_test_reader")
         with patch("marketing_diagnosis.knowledge_delivery._gate", return_value=True):
-            text = finalize_answer("先核对预订节奏【资料1】。", result["ticket"], **kwargs)
+            text = finalize_answer("先核对预订节奏 【资料1】。", result["ticket"], **kwargs)
             self.assertIn("彭占利《收益管理课》·PDF 第 9 页", text)
+            self.assertTrue(text.startswith("先核对预订节奏。\n\n**课程参考**"))
             self.assertNotIn("魏云豪", text)
+            self.assertNotIn("【资料", text)
+            self.assertNotIn("仅作内部课程参考", text)
+            transcript = finalize_answer("先检查余房【资料2】。", result["ticket"], **kwargs)
+            self.assertIn("魏云豪《运营课》·转写稿第 10–13 行", transcript)
+            self.assertNotIn("检查剩余库存", transcript)
+            self.assertIn("未通过内容检查", finalize_answer("已【资料1】调价。", result["ticket"], **kwargs))
             self.assertIn("缺少可核对", finalize_answer("建议降价【资料99】。", result["ticket"], **kwargs))
             corpus.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
             self.assertEqual(finalize_answer("先看预订节奏【资料1】。", result["ticket"], **kwargs), kb.UNAVAILABLE)

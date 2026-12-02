@@ -14,6 +14,7 @@ from contextlib import closing
 from pathlib import Path
 
 from .knowledge_corpus import load_courses
+from .three_teacher_knowledge import matches_snapshot, search_materials
 
 PROFILE = "hotel-shared-knowledge"
 UNAVAILABLE = "共享课程检索暂不可用，请稍后再试。"
@@ -42,8 +43,8 @@ def is_knowledge_question(text: str) -> bool:
     if re.search(r"(?:执行|恢复|取消|创建|写入|删除).*(?:调价|推广|任务|订单)|(?:直接|帮我).*(?:涨价|降价|改价)", text):
         return False
     explicit = bool(re.match(r"(?:问问?知识库|知识库|课程咨询)[：:，,\s]?", text))
-    domain = bool(re.search(r"酒店|OTA|美团|携程|收益|定价|房价|库存|房态|出租率|RevPAR|ADR|流量|浏览|曝光|订单|转化|促销|营销|推广|会员|私域|口碑|评价|差评|前台|预算|年度目标|商圈", text, re.I))
-    method = bool(re.search(r"怎么|如何|怎样|为什么|什么|一般|方法|原理|解释|意思|区别|因素|建议|排查|策略|要点", text))
+    domain = bool(re.search(r"酒店|OTA|美团|携程|收益|定价|房价|库存|房态|出租率|RevPAR|ADR|流量|浏览|曝光|订单|转化|促销|营销|推广|会员|私域|口碑|评价|差评|前台|预算|年度目标|商圈|彭占利|魏云豪|葛健|[彭魏葛]老师", text, re.I))
+    method = bool(re.search(r"怎么|如何|怎样|为什么|什么|一般|方法|原理|解释|意思|区别|因素|建议|排查|策略|要点|讲过|出处|原话", text))
     return explicit or (domain and method)
 
 
@@ -74,6 +75,10 @@ def authorize_group(chat_id: str, sender_id: str, account_id: str) -> None:
 
 def knowledge_root() -> Path:
     return Path(os.environ.get("S14_KNOWLEDGE_ROOT", str(PUBLIC_ROOT))).resolve()
+
+
+def three_teacher_corpus(root: Path) -> Path:
+    return root / "three-teacher.json"
 
 
 def _knowledge_documents(root: Path) -> dict:
@@ -202,8 +207,14 @@ def search_context(query: str, *, chat_id: str, sender_id: str, account_id: str)
         return {"status": "help", "message": "可直接询问课程方法，例如：酒店动态定价怎么做？浏览多但订单少怎么排查？年度目标怎样分解？"}
     try:
         root = knowledge_root()
-        docs = _knowledge_documents(root)
-        materials = _materials(root, docs, _native_search(root, query))
+        corpus = three_teacher_corpus(root)
+        if corpus.exists():
+            materials = search_materials(corpus, query)
+            for number, item in enumerate(materials, 1):
+                item["citation"] = f"【资料{number}】"
+        else:
+            docs = _knowledge_documents(root)
+            materials = _materials(root, docs, _native_search(root, query))
         if not materials:
             return {"status": "no_match", "message": "当前共享课程中未找到足够相关的内容，暂不能据此作答。"}
         ticket = secrets.token_hex(16)
@@ -219,13 +230,19 @@ def search_context(query: str, *, chat_id: str, sender_id: str, account_id: str)
 def ticket_materials(root: Path, ticket: str, chat_id: str, sender_id: str, account_id: str) -> list[dict]:
     if not re.fullmatch(r"[0-9a-f]{32}", ticket):
         raise ValueError("invalid ticket")
-    docs = _knowledge_documents(root)
     with closing(_ticket_db(root)) as con:
         row = con.execute("SELECT materials FROM contexts WHERE owner=? AND ticket=? AND expires>?",
                           (_owner(chat_id, sender_id, account_id), ticket, time.time())).fetchone()
     if not row:
         raise ValueError("retrieval context expired")
     materials = json.loads(row[0])
-    if not materials or any(f"memory/{m['doc_id']}.md" not in docs for m in materials):
+    if not materials:
         raise ValueError("retrieved course was withdrawn")
+    if materials[0].get("corpus_revision"):
+        if not matches_snapshot(three_teacher_corpus(root), materials):
+            raise ValueError("three-teacher course snapshot changed")
+    else:
+        docs = _knowledge_documents(root)
+        if any(f"memory/{m['doc_id']}.md" not in docs for m in materials):
+            raise ValueError("retrieved course was withdrawn")
     return materials

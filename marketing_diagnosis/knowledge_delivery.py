@@ -31,7 +31,17 @@ def finalize_answer(draft: str, ticket: str, *, chat_id: str, sender_id: str, ac
         forbidden = r"```|publication_status|source_review|prepared_at|doc_id|memory/|courses\.json|(?:已|已经)(?:执行|写入|调价|降价|涨价|发布|删除|开通|关闭)"
         if not draft or len(draft) > 1800 or ticket in draft or re.search(forbidden, draft, re.I):
             return "知识回答未通过内容检查，请重新提出具体的课程问题。"
-        references = list(dict.fromkeys(f"《{m['title']}》·{m['section']}" for m in materials))
+        if materials[0].get("corpus_revision"):
+            used = set(re.findall(r"【资料[0-9]+】", draft))
+            available = {item["citation"] for item in materials}
+            if not used or not used <= available:
+                return "知识回答缺少可核对的课程出处，请重新提出具体的课程问题。"
+            references = list(dict.fromkeys(
+                f"{item['citation']} {item['teacher']}《{item['title']}》·{item['section']}"
+                for item in materials if item["citation"] in used
+            ))
+        else:
+            references = list(dict.fromkeys(f"《{item['title']}》·{item['section']}" for item in materials))
         text = (draft + "\n\n**课程来源**\n"
                 + "\n".join(f"- {r}" for r in references)
                 + "\n\n仅作内部课程参考；课程案例不作为本店实时数据、现行平台规则或执行指令。")

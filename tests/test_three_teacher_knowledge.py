@@ -70,6 +70,15 @@ class ThreeTeacherKnowledgeTests(unittest.TestCase):
     def test_unknown_query_returns_no_match(self):
         self.assertEqual(search_materials(self.path, "量子计算如何纠错？"), [])
 
+    def test_low_paid_orders_alias_matches_funnel_topic(self):
+        self.corpus["routes"].append({
+            "groups": [["浏览.{0,4}不下单"]], "priority": 70,
+            "supports": ["GJ:HOK-000136"], "related": [], "limits": [],
+        })
+        self.write_corpus()
+        materials = search_materials(self.path, "OTA 浏览量不少，支付订单偏少，应该先检查哪些环节？")
+        self.assertEqual([item["doc_id"] for item in materials], ["GJ:HOK-000136"])
+
     def test_corpus_change_invalidates_retrieval_revision(self):
         query = "同类房型动态定价应该怎么做？"
         before = search_materials(self.path, query)[0]["corpus_revision"]

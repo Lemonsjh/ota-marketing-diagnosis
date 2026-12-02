@@ -44,7 +44,10 @@ def is_knowledge_question(text: str) -> bool:
         return False
     explicit = bool(re.match(r"(?:问问?知识库|知识库|课程咨询)[：:，,\s]?", text))
     domain = bool(re.search(r"酒店|OTA|美团|携程|收益|定价|房价|库存|房态|出租率|RevPAR|ADR|流量|浏览|曝光|订单|转化|促销|营销|推广|会员|私域|口碑|评价|差评|前台|预算|年度目标|商圈|彭占利|魏云豪|葛健|[彭魏葛]老师", text, re.I))
-    method = bool(re.search(r"怎么|如何|怎样|为什么|什么|一般|方法|原理|解释|意思|区别|因素|建议|排查|策略|要点|讲过|出处|原话", text))
+    method = bool(re.search(
+        r"怎么|如何|怎样|为什么|什么|一般|方法|原理|解释|意思|区别|因素|建议|排查|策略|要点|讲过|出处|原话"
+        r"|(?:检查|核对|看)(?:哪[些个]|哪一(?:步|环)|哪里)", text
+    ))
     return explicit or (domain and method)
 
 

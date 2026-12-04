@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
+from marketing_diagnosis.ctrip_review_scope import ctrip_review_filters
 from marketing_diagnosis.data import SECTIONS
 
 
@@ -147,6 +148,7 @@ def _profiled_fetch(
     order_candidates: tuple[str, ...] = (),
     extra_filters: list[tuple[str, str, Any]] | None = None,
     metric_names: tuple[str, ...] = (),
+    ctrip_review_only: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Query against actual columns while preserving every applied filter in diagnostics.
 
@@ -165,6 +167,8 @@ def _profiled_fetch(
     if hotel_id and "hotel_id" in columns:
         filters.append("hotel_id = %s")
         params.append(hotel_id)
+    if ctrip_review_only:
+        filters.extend(ctrip_review_filters(columns, params))
     if date_column and date_column in columns:
         date_filter = _date_range(date_column, period_start, period_end, params)
         if date_filter:
@@ -491,6 +495,8 @@ def load_mysql_dsn_dataset(
                 # Review details are filtered by review_time. Overview/ranking are latest snapshot summary tables.
                 params = []
                 filters = _base_filters(hotel_id, params, "review_time", period_start, period_end)
+                if plat == "ctrip":
+                    filters.extend(ctrip_review_filters(_table_columns(cursor, table_map["ctrip_reviews"])[0], params))
                 rows, diag = _fetch(cursor, table_map[f"{plat}_reviews"], limit, _where(filters), params, "review_time DESC")
                 diagnostics["tables"][f"{plat}_reviews"] = diag
                 dataset["reviews"].extend(_reviews(_tag_rows(rows, table_map[f"{plat}_reviews"]), plat))
@@ -503,7 +509,7 @@ def load_mysql_dsn_dataset(
 
                 rows, diag = _profiled_fetch(
                     cursor, table_map[f"{plat}_review_overview"], 20,
-                    hotel_id=hotel_id, order_candidates=("snapshot_time DESC",),
+                    hotel_id=hotel_id, order_candidates=("snapshot_time DESC",), ctrip_review_only=plat == "ctrip",
                 )
                 latest = _latest_snapshot(rows)
                 diagnostics["tables"][f"{plat}_review_overview"] = {**diag, "rows_used": len(latest)}
@@ -511,6 +517,8 @@ def load_mysql_dsn_dataset(
 
                 params = []
                 filters = _base_filters(hotel_id, params)
+                if plat == "ctrip":
+                    filters.extend(ctrip_review_filters(_table_columns(cursor, table_map["ctrip_review_ranking"])[0], params))
                 rows, diag = _fetch(cursor, table_map[f"{plat}_review_ranking"], 200, _where(filters), params, "snapshot_time DESC, ranking_type ASC, ranking_position ASC")
                 latest = _latest_snapshot(rows)
                 diagnostics["tables"][f"{plat}_review_ranking"] = {**diag, "rows_used": len(latest)}

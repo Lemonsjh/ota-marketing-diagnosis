@@ -3,9 +3,11 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
+from marketing_diagnosis.ctrip_review_scope import current_reputation_item
+
 
 CTRIP_PSI_ITEM_ID = 6
-CTRIP_FULL_SCORE = 92
+CTRIP_FULL_SCORE = 91
 
 _MEITUAN_TOTAL_RE = re.compile(
     r"(<div class='total-score-v17'>[\s\S]*?<strong>)[^<]*(</strong>)",
@@ -81,12 +83,17 @@ def meituan_direct_total(result: dict[str, Any], *, exclude_manual: bool = True)
     return _sum_items(_values(rows), exclude_ids={22} if exclude_manual else set())
 
 
+def ctrip_score_items(result):
+    return [current_reputation_item(item) if _item_id(item) == 12 else item
+            for item in _keyed_values(result.get("ctrip_items"))]
+
+
 def ctrip_direct_total(result: dict[str, Any], *, exclude_ids: set[int] | None = None) -> float:
     excluded = (exclude_ids or set()) | {CTRIP_PSI_ITEM_ID}
     visual = result.get("visual_diagnosis") or {}
     visual_rows = visual.get("items") if isinstance(visual, dict) else []
     # Ctrip items 01 and 02 are the PMS cards rendered from visual_diagnosis.
-    ctrip_rows = _keyed_values(result.get("ctrip_items"))
+    ctrip_rows = ctrip_score_items(result)
     ctrip_pms = {_item_id(item): item for item in ctrip_rows if _item_id(item) in {1, 2}}
     pms_rows = (
         ctrip_pms.get(_item_id(item), item)

@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from marketing_diagnosis.ctrip_review_scope import PLATFORMS
 from marketing_diagnosis.excel_fields import (
     ACTIVITY_CODES, COMPETITION_CODES, EXTRA_FIELD_MAP, PROFILE_CODES, PROMOTION, PSI_CODES, VIDEO_CODES,
 )
+
+REVIEW_PLATFORMS = tuple(name for _, name, _ in PLATFORMS)
 
 SPECS = (
     ("ctrip_business_metrics_funnel", "04_流量用户", "D. 携程近30天流量", "携程03/04 流量与漏斗", "与同行数据使用同一统计周期。转化率(%)填写10表示10%，不要填0.10。", 3),
@@ -14,8 +17,8 @@ SPECS = (
     ("ctrip_promotion_performance_30d", "05_推广竞对", "C. 携程近30天推广", "携程09/10 推广与页面基础", "仅填写平台归因数据；ROI按平台原值填写，不使用PMS渠道收入。酒店名称填平台完整名称。", 3),
     ("ctrip_business_metrics_loss", "05_推广竞对", "D. 携程昨日流失", "携程05 流失诊断", "填写实际业务日期，一行一个指标：流失订单量或流失订单金额。", 3),
     ("ctrip_order_loss_monthly", "05_推广竞对", "E. 携程竞对流失", "携程05 竞对流失", "携程与去哪儿分开填写；每月每个竞对一行。", 15),
-    ("ctrip_review_overview", "06_口碑权益", "C. 携程系点评概览", "携程12 口碑", "携程、去哪儿、同程旅行、智行分别填写；未知评分留空。", 4),
-    ("ctrip_review_yesterday", "06_口碑权益", "D. 携程系昨日点评", "携程12 昨日新增点评", "填写实际点评统计日期和数量，不能把历史点评总数当作昨日新增数。", 4),
+    ("ctrip_review_overview", "06_口碑权益", "C. 携程系点评概览", "携程12 口碑", f"{'、'.join(REVIEW_PLATFORMS)}分别填写。未知评分留空。", 3),
+    ("ctrip_review_yesterday", "06_口碑权益", "D. 携程系昨日点评", "携程12 昨日新增点评", "填写实际点评统计日期和数量，不能把历史点评总数当作昨日新增数。", 3),
     ("ctrip_joined_rights", "06_口碑权益", "E. 携程已报名权益", "携程13 权益中心", "仅填写已报名权益，每项一行，不填写未报名项。", 10),
     ("ctrip_promotion_status", "07_配置视频挂冠", "D. 携程配置状态", "携程08/10/14–21 配置", "信息完整度填对应指标值；挂牌等级和列表页文案填状态说明。真实状态确定后才选是。", 4),
     ("ctrip_video_upload_status", "07_配置视频挂冠", "E. 携程视频数量", "携程20 详情页视频", "填写已上传/需上传数量；0表示确定未上传，未知请留空。", 3),
@@ -56,7 +59,7 @@ def _new_block(module, sheet, title, page, note, blanks):
         choices["指标名称"] = list(COMPETITION_CODES)
     for header in ("平台", "点评平台"):
         if header in fields:
-            choices[header] = ["携程", "去哪儿", "同程旅行", "智行"] if header == "点评平台" else ["携程", "去哪儿"]
+            choices[header] = list(REVIEW_PLATFORMS) if header == "点评平台" else ["携程", "去哪儿"]
             default[header] = "携程"
     samples = [["否", module, *({**default, **preset}.get(label) for label in fields)] for preset in presets]
     return dict(sheet=sheet, title=title, module=module, page=page, headers=headers, samples=samples,

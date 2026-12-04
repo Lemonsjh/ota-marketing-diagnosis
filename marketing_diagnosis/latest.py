@@ -9,6 +9,7 @@ from __future__ import annotations
 from marketing_diagnosis.ctrip_business_radar import KEY as RADAR_KEY
 from marketing_diagnosis.ctrip_flow import load_database_dataset, load_mysql_dsn_dataset
 from marketing_diagnosis.ctrip_flow_rules import process as _process
+from marketing_diagnosis.ctrip_review_scope import is_tongcheng_review
 from marketing_diagnosis.data_v4 import normalize_dataset as _normalize_dataset
 from marketing_diagnosis.excel_loader_v2 import load_excel_package
 from marketing_diagnosis.reporting_current import (
@@ -68,6 +69,10 @@ def process(data):
 
 def normalize_dataset(raw):
     """Preserve Ctrip-specific records required by the final scoring rules."""
+    raw = {**raw}
+    for key in ("ctrip_review_overview", "ctrip_review_yesterday", "reviews", "review_overviews", "review_rankings"):
+        if isinstance(raw.get(key), list):
+            raw[key] = [row for row in raw[key] if not isinstance(row, dict) or not is_tongcheng_review(row)]
     result = _normalize_dataset(raw)
     for key in ("report_opening", "promotion_balances", RADAR_KEY):
         if isinstance(raw.get(key), dict):

@@ -4,6 +4,7 @@ from typing import Any
 
 from marketing_diagnosis import ctrip_report_v54 as upstream
 from marketing_diagnosis.ctrip_reputation_style import STYLE
+from marketing_diagnosis.ctrip_review_scope import PLATFORMS, REPUTATION_FULL_SCORE, current_reputation_item
 
 TARGET = 4.7
 
@@ -42,6 +43,7 @@ def _tone(rating: float | None) -> tuple[str, str]:
 
 
 def build_content(payload: dict[str, Any]) -> str:
+    payload = current_reputation_item(payload)
     platforms = [item for item in payload.get("platforms") or [] if isinstance(item, dict)]
     score = upstream.score_value(payload)
     ratings = [_number(item.get("rating")) for item in platforms]
@@ -52,10 +54,10 @@ def build_content(payload: dict[str, Any]) -> str:
 
     kpis = (
         "<div class='rep-kpis'>"
-        f"<div class='rep-kpi'><small>模块得分</small><strong>{upstream.e('待计算' if score is None else f'{score:g}/10')}</strong><span>平台权重合计</span></div>"
-        f"<div class='rep-kpi'><small>平台平均分</small><strong>{upstream.e('—' if average is None else f'{average:.2f}')}</strong><span>四个平台横向对比</span></div>"
-        f"<div class='rep-kpi'><small>已接入平台</small><strong>{available}/4</strong><span>真实渠道数据</span></div>"
-        f"<div class='rep-kpi'><small>达标平台</small><strong>{reached}/{len(valid_ratings) or 4}</strong><span>满分线 {TARGET:g}</span></div>"
+        f"<div class='rep-kpi'><small>模块得分</small><strong>{upstream.e('待计算' if score is None else f'{score:g}/{REPUTATION_FULL_SCORE:g}')}</strong><span>平台权重合计</span></div>"
+        f"<div class='rep-kpi'><small>平台平均分</small><strong>{upstream.e('—' if average is None else f'{average:.2f}')}</strong></div>"
+        f"<div class='rep-kpi'><small>已接入平台</small><strong>{available}/{len(PLATFORMS)}</strong><span>真实渠道数据</span></div>"
+        f"<div class='rep-kpi'><small>达标平台</small><strong>{reached}/{len(PLATFORMS)}</strong><span>满分线 {TARGET:g}</span></div>"
         "</div>"
     )
 

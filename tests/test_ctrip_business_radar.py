@@ -37,7 +37,7 @@ def test_radar_replaces_psi_in_carrythrough_and_last_card():
     assert result["ctrip_items"]["6"]["participates_in_score"] is False
     assert result["ctrip_items"]["6"]["item_score"] is None
     assert result["ctrip_summary"]["total_score"] == 0
-    assert result["ctrip_summary"]["full_score"] == 92
+    assert result["ctrip_summary"]["full_score"] == 91
 
     for build in (build_ctrip_html, build_dual_channel_html):
         main = re.findall(r"<main\b[^>]*>(.*?)</main>", build(result), re.S)[-1]
@@ -46,4 +46,4 @@ def test_radar_replaces_psi_in_carrythrough_and_last_card():
         assert nodes[-1][1]["id"] == "ct-radar"
         assert "当日综合经营表现" in main and "radar-series" in main
         assert "PSI 服务质量分" not in main
-        assert "满分92分" in main
+        assert "满分91分" in main

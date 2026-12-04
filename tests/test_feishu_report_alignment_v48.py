@@ -157,7 +157,7 @@ class FeishuReportAlignmentTests(unittest.TestCase):
             if element.get("tag") == "div"
         )
         for output in (adapter.build_feishu_reply(result), content):
-            self.assertIn("携程｜10.8/92", output)
+            self.assertIn("携程｜10.8/91", output)
             self.assertIn("做得好：信息完整度", output)
             self.assertIn("待改善：平台流量漏斗", output)
             self.assertNotIn("美团", output)
@@ -170,7 +170,7 @@ class FeishuReportAlignmentTests(unittest.TestCase):
         result["ctrip_summary"] = {"total_score": 18.2}
         reply = adapter.build_feishu_reply(result)
         self.assertIn("美团｜26.6/100", reply)
-        self.assertIn("携程｜23/92", reply)
+        self.assertIn("携程｜23/91", reply)
 
 
 if __name__ == "__main__":

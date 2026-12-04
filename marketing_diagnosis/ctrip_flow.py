@@ -6,10 +6,12 @@ from typing import Any
 
 from marketing_diagnosis import db_loader as base
 from marketing_diagnosis import ctrip_psi as upstream
+from marketing_diagnosis.ctrip_business_radar import KEY as RADAR_KEY, TABLE as RADAR_TABLE, load_business_radar
 
 
 DEFAULT_MYSQL_TABLES = {
     **upstream.DEFAULT_MYSQL_TABLES,
+    RADAR_KEY: RADAR_TABLE,
     "ctrip_flow_conversion_30d": "ctrip_ota_flow_conversion_30d",
     "ctrip_promotion_activity": "ctrip_ota_promotion_activity",
     "ctrip_promotion_activity_performance": "ctrip_ota_promotion_activity_performance",
@@ -269,6 +271,7 @@ def load_mysql_dsn_dataset(
                                 "ctrip_promotion_activity_performance", "ctrip_video_upload_status"):
                     dataset.setdefault(section, [])
                 return dataset
+            dataset[RADAR_KEY] = load_business_radar(cursor, table_map[RADAR_KEY], hotel_id)
             rows, diag = _load_flow_rows(
                 cursor,
                 table_map["ctrip_flow_conversion_30d"],

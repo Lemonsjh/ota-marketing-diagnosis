@@ -146,6 +146,7 @@ class FeishuReportAlignmentTests(unittest.TestCase):
         result["enabled_channels"] = ["ctrip"]
         result["ctrip_items"] = {
             "3": {"item_name": "平台流量漏斗", "item_score": 2, "full_score": 10, "data_status": "success"},
+            "6": {"item_name": "PSI 服务质量分", "item_score": 8, "full_score": 8, "data_status": "success"},
             "8": {"item_name": "信息完整度", "item_score": 4, "full_score": 4, "data_status": "success"},
             "21": {"item_name": "挂牌", "item_score": None, "full_score": 1, "data_status": "manual_pending"},
         }
@@ -156,11 +157,12 @@ class FeishuReportAlignmentTests(unittest.TestCase):
             if element.get("tag") == "div"
         )
         for output in (adapter.build_feishu_reply(result), content):
-            self.assertIn("携程｜10.8/100", output)
+            self.assertIn("携程｜10.8/92", output)
             self.assertIn("做得好：信息完整度", output)
             self.assertIn("待改善：平台流量漏斗", output)
             self.assertNotIn("美团", output)
             self.assertNotIn("挂牌", output)
+            self.assertNotIn("PSI", output)
 
     def test_dual_channel_totals_are_shown_separately(self):
         result = self._result()
@@ -168,7 +170,7 @@ class FeishuReportAlignmentTests(unittest.TestCase):
         result["ctrip_summary"] = {"total_score": 18.2}
         reply = adapter.build_feishu_reply(result)
         self.assertIn("美团｜26.6/100", reply)
-        self.assertIn("携程｜23/100", reply)
+        self.assertIn("携程｜23/92", reply)
 
 
 if __name__ == "__main__":

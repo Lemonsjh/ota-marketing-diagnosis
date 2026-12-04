@@ -15,7 +15,7 @@ def test_ctrip_overview_matches_compact_meituan_structure():
     assert "2026-06-22 至 2026-07-21" in output
     assert "携程综合得分" in output
     assert ">13.8</strong>" in output
-    assert "满分100分" in output
+    assert "满分92分" in output
 
     assert "计分模块" not in output
     assert "展示模块" not in output

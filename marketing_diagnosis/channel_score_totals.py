@@ -4,6 +4,9 @@ import re
 from typing import Any, Iterable
 
 
+CTRIP_PSI_ITEM_ID = 6
+CTRIP_FULL_SCORE = 92
+
 _MEITUAN_TOTAL_RE = re.compile(
     r"(<div class='total-score-v17'>[\s\S]*?<strong>)[^<]*(</strong>)",
     re.IGNORECASE,
@@ -79,7 +82,7 @@ def meituan_direct_total(result: dict[str, Any], *, exclude_manual: bool = True)
 
 
 def ctrip_direct_total(result: dict[str, Any], *, exclude_ids: set[int] | None = None) -> float:
-    excluded = exclude_ids or set()
+    excluded = (exclude_ids or set()) | {CTRIP_PSI_ITEM_ID}
     visual = result.get("visual_diagnosis") or {}
     visual_rows = visual.get("items") if isinstance(visual, dict) else []
     # Ctrip items 01 and 02 are the PMS cards rendered from visual_diagnosis.
@@ -97,6 +100,9 @@ def ctrip_direct_total(result: dict[str, Any], *, exclude_ids: set[int] | None =
         # the channel subtotal. New reports always prefer item-level scores.
         summary = result.get("ctrip_summary") or {}
         ctrip_subtotal = _number(summary.get("total_score")) or 0.0
+        psi = result.get("ctrip_psi") or {}
+        if isinstance(psi, dict) and psi.get("participates_in_score") is not False:
+            ctrip_subtotal = max(0.0, ctrip_subtotal - (_item_score(psi) or 0.0))
     return round(
         _sum_items(pms_rows, exclude_ids=excluded)
         + ctrip_subtotal,

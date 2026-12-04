@@ -13,7 +13,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from marketing_diagnosis.channel_score_totals import _item_id, _keyed_values, _values
+from marketing_diagnosis.channel_score_totals import CTRIP_PSI_ITEM_ID, _item_id, _keyed_values, _values
 
 
 ASSETS = Path(__file__).parent / "templates" / "rectification"
@@ -184,7 +184,6 @@ def _report_reference(code, platform, sources, result):
                     fields["PSI 可取消率（不含具体截止时间）"] = f"{value}%"
                     day = item.get("period_end_date") or item.get("business_date")
                 break
-        anchor, title = "rule-6", "PSI 服务质量分"
     elif code == "M13":
         rules = list(dict.fromkeys(
             match for item in rooms for name in item.get("product_names") or []
@@ -254,11 +253,13 @@ def build_plan(result):
             row["status"], row["facts"] = _evidence(item, code, labels, result)
             if row["facts"]:
                 row["evidence"] = str(item.get("item_name") or record["title"])
-                row["anchor"] = anchor_prefix + f"rule-{number}"
+                if prefix != "C" or number != CTRIP_PSI_ITEM_ID:
+                    row["anchor"] = anchor_prefix + f"rule-{number}"
         if row["status"] == "待补资料":
             facts, anchor, title = _report_reference(code, channel, sources, result)
             if facts:
-                row.update(status="已带入部分现状", facts=facts, evidence=title, anchor=anchor_prefix + anchor)
+                row.update(status="已带入部分现状", facts=facts, evidence=title,
+                           anchor=anchor_prefix + anchor if anchor else "")
         if code in BALANCE_LABELS:
             label = BALANCE_LABELS[code]
             if balance := _promotion_balance_fact(balances.get(channel) or {}, label):

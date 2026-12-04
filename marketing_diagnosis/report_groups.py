@@ -11,7 +11,7 @@ TITLES = (
 # IDs here are the generated page anchors, which differ from displayed numbers.
 RULES = {
     "meituan": ((1, 2), (3, 4, 5, 12), (8, 10, 11, 21), (), (13,), (14, 22), (7, 9), (6,)),
-    "ctrip": ((1, 2), (3, 4, 5), (8, 10, 11, 19, 20), (), (12,), (13, 14, 15, 16, 17, 18, 21), (7, 9), (6,)),
+    "ctrip": ((1, 2), (3, 4, 5), (8, 10, 11, 19, 20), (), (12,), (13, 14, 15, 16, 17, 18, 21), (7, 9), ()),
 }
 VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
 STYLE = """<style id="REPORT_GROUPS_STYLE">
@@ -154,6 +154,8 @@ def _partition(body, channel, dual):
     appendix, prefix, scripts = [], [], []
     mapping = {f"rule-{number}": group for group, numbers in enumerate(RULES[channel]) for number in numbers}
     mapping["mt-price" if channel == "meituan" else "ct-price"] = 3
+    if channel == "ctrip":
+        mapping["ct-radar"] = 7
     parsed = Blocks(body)
     if not parsed.nodes or parsed.stack:
         return None

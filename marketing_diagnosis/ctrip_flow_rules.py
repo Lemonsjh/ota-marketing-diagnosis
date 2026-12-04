@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from marketing_diagnosis.channel_score_totals import CTRIP_FULL_SCORE, CTRIP_PSI_ITEM_ID
 from marketing_diagnosis.ctrip_flow_rank_rules import build_flow_item
 from marketing_diagnosis.ctrip_rights_data import build_rights_item
 from marketing_diagnosis.ctrip_score_alignment import align_ctrip_scores
@@ -198,7 +199,16 @@ def process(data: dict[str, Any]) -> dict[str, Any]:
     items["19"] = _travel_photo_item(sections)
     _fallback_information_completeness(items, sections)
     align_ctrip_scores(result, sections)
+    psi = items.get(str(CTRIP_PSI_ITEM_ID)) or items.get(CTRIP_PSI_ITEM_ID)
+    if isinstance(psi, dict):
+        psi.update(participates_in_score=False, full_score=None, item_score=None)
+        psi.pop("score_rule", None)
+        psi.pop("scoring_note", None)
+        result["ctrip_psi"] = psi
     _refresh_ctrip_summary(result)
+    score_terms = {"full_score": CTRIP_FULL_SCORE, "calculation_rule": "sum each scoring item's item_score once"}
+    result["ctrip_summary"].update(score_terms)
+    result["channel_scores"]["ctrip"].update(score_terms)
     return result
 
 

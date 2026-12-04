@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from marketing_diagnosis.channel_score_totals import (
+    CTRIP_FULL_SCORE, CTRIP_PSI_ITEM_ID,
     _item_id, _item_score, _keyed_values, _number, _values,
     ctrip_direct_total, meituan_direct_total, score_text,
 )
@@ -35,17 +36,17 @@ def _highlights(items: list[dict[str, Any]]) -> tuple[str, str]:
 
 def _channel_blocks(result: dict[str, Any]) -> list[str]:
     meituan = list(_values((result.get("visual_diagnosis") or {}).get("items")))
-    ctrip = _keyed_values(result.get("ctrip_items"))
+    ctrip = [item for item in _keyed_values(result.get("ctrip_items")) if _item_id(item) != CTRIP_PSI_ITEM_ID]
     ctrip_ids = {_item_id(item) for item in ctrip}
     ctrip += [item for item in meituan if _item_id(item) in {1, 2} - ctrip_ids]
     blocks = []
     for channel in _enabled_channels(result):
         if channel == "meituan":
-            name, items, total = "美团", meituan, meituan_direct_total(result)
+            name, items, total, maximum = "美团", meituan, meituan_direct_total(result), 100
         else:
-            name, items, total = "携程", ctrip, ctrip_direct_total(result, exclude_ids={21})
+            name, items, total, maximum = "携程", ctrip, ctrip_direct_total(result, exclude_ids={21}), CTRIP_FULL_SCORE
         good, weak = _highlights(items)
-        blocks.append(f"**{name}｜{score_text(total)}/100**\n做得好：{good}\n待改善：{weak}")
+        blocks.append(f"**{name}｜{score_text(total)}/{maximum}**\n做得好：{good}\n待改善：{weak}")
     return blocks
 
 

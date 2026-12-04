@@ -6,6 +6,7 @@ Historical module names continue to work through ``_versioned_runtime``.
 
 from __future__ import annotations
 
+from marketing_diagnosis.ctrip_business_radar import KEY as RADAR_KEY
 from marketing_diagnosis.ctrip_flow import load_database_dataset, load_mysql_dsn_dataset
 from marketing_diagnosis.ctrip_flow_rules import process as _process
 from marketing_diagnosis.data_v4 import normalize_dataset as _normalize_dataset
@@ -50,6 +51,8 @@ def process(data):
                 sections[section] = rows
         data = {**data, "sections": sections}
     result = _process(data)
+    if isinstance(data.get(RADAR_KEY), dict) and (enabled is None or "ctrip" in enabled):
+        result[RADAR_KEY] = data[RADAR_KEY]
     balances = data.get("promotion_balances") or {}
     if balances:
         result["promotion_balances"] = {
@@ -66,7 +69,7 @@ def process(data):
 def normalize_dataset(raw):
     """Preserve Ctrip-specific records required by the final scoring rules."""
     result = _normalize_dataset(raw)
-    for key in ("report_opening", "promotion_balances"):
+    for key in ("report_opening", "promotion_balances", RADAR_KEY):
         if isinstance(raw.get(key), dict):
             result[key] = raw[key]
     sections = result.setdefault("sections", {})

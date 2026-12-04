@@ -6,8 +6,10 @@ from typing import Any
 from marketing_diagnosis import reporting_v30, reporting_v35, reporting_v37
 from marketing_diagnosis import ctrip_report_v54 as upstream
 from marketing_diagnosis import ctrip_reputation_report as _ctrip_reputation_report
+from marketing_diagnosis.channel_score_totals import CTRIP_FULL_SCORE, CTRIP_PSI_ITEM_ID
+from marketing_diagnosis.ctrip_business_radar import KEY as RADAR_KEY
+from marketing_diagnosis.ctrip_business_radar_report import STYLE as RADAR_STYLE, card as radar_card
 from marketing_diagnosis.ctrip_flow_report import card as flow_card
-from marketing_diagnosis.ctrip_psi_v53 import card as psi_card
 from marketing_diagnosis.ctrip_user_profile_report import STYLE as PROFILE_STYLE
 from marketing_diagnosis.ctrip_user_profile_report import card as profile_card
 
@@ -25,6 +27,7 @@ SPECS = tuple(
     if no == 20
     else (no, title, full_score, period, description, source, fields)
     for no, title, full_score, period, description, source, fields in upstream.SPECS
+    if no != CTRIP_PSI_ITEM_ID
 )
 
 COMPETITION_STYLE = """
@@ -165,7 +168,6 @@ def overview_html(result: dict[str, Any]) -> str:
     payload = upstream.summary_payload(result)
     total = _number(payload.get("total_score") or payload.get("score"))
     total_text = "0.0" if total is None else f"{total:.1f}"
-    full_score = sum(float(item[2]) for item in SPECS if item[2] is not None)
     start = result.get("period_start") or "未标注"
     end = result.get("period_end") or "未标注"
     return (
@@ -180,7 +182,7 @@ def overview_html(result: dict[str, Any]) -> str:
         "<div class='ctrip-overview-score'>"
         "<small>携程综合得分</small>"
         f"<strong>{upstream.e(total_text)}</strong>"
-        f"<span>满分{full_score:g}分</span>"
+        f"<span>满分{CTRIP_FULL_SCORE}分</span>"
         "</div></div></div></section>"
     )
 
@@ -405,16 +407,15 @@ def cards_html(result: dict[str, Any]) -> str:
             cards.append(profile_card(result))
         elif no == 5:
             cards.append(competition_analysis_card(result))
-        elif no == 6:
-            cards.append(upstream.patch_psi_score(psi_card(result, "rule-6"), result))
         else:
             cards.append(upstream.generic_card(result, item_spec))
+    cards.append(radar_card(result.get(RADAR_KEY) or {}, "ct-radar"))
     return "".join(cards)
 
 
 def build_head() -> str:
     head = upstream.build_head()
-    return head.replace("</head>", COMPETITION_STYLE + PROFILE_STYLE + "</head>", 1)
+    return head.replace("</head>", COMPETITION_STYLE + PROFILE_STYLE + RADAR_STYLE + "</head>", 1)
 
 
 def build_html(result: dict[str, Any]) -> str:

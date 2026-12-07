@@ -103,6 +103,24 @@ class RoomTypeClassificationTests(unittest.TestCase):
         self.assertEqual(item["score_ratio"], 0)
         self.assertEqual(item["data_status"], "zero")
         self.assertIn("按0分计入总分", item["note"])
+        self.assertNotIn("<tfoot>", _room_type_card(item))
+
+    def test_report_total_uses_weighted_metrics_for_both_channels(self):
+        from marketing_diagnosis.latest import build_dual_channel_html, process
+
+        rows = [
+            {**self._row("大床房", 50), "room_count": 100, "room_nights": 50, "room_revenue": 5000},
+            {**self._row("双床房", 75), "room_count": 200, "room_nights": 150, "room_revenue": 30000},
+        ]
+        result = process({"hotel_id": "test", "platform": "multi",
+                          "sections": {"room_type_performance_daily": rows}})
+        expected = ("<tfoot><tr><th scope='row'>合计</th><td>300</td><td>200</td><td>66.67%</td>"
+                    "<td>35,000</td><td>175</td><td>116.67</td><td>—</td></tr></tfoot>")
+        self.assertEqual(build_dual_channel_html(result).count(expected), 2)
+        meituan_item = next(item for item in result["visual_diagnosis"]["items"] if item["standard_item_id"] == 2)
+        for item in (meituan_item, result["ctrip_items"]["2"]):
+            self.assertEqual(len(item["records"]), 2)
+            self.assertEqual(item["item_score"], 0)
 
     def test_sub_one_percent_occupancy_is_not_multiplied_by_100(self):
         result = self._result()

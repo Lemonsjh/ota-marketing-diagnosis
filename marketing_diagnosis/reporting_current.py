@@ -151,6 +151,14 @@ def write_reports(result: dict[str, Any], output_dir: str | Path) -> dict[str, s
     report_path.write_text(document, encoding="utf-8")
     if paths.get("report_markdown"):
         Path(paths["report_markdown"]).write_text(build_markdown(result), encoding="utf-8")
+    if result.get("run_id") and result.get("hotel_id"):
+        from . import report_history
+        try:
+            if comparison := report_history.publish(result, report_path):
+                report_path.write_text(report_history.link(document), encoding="utf-8")
+                paths["comparison_html"] = str(comparison)
+        except Exception:
+            report_history.LOG.exception("Could not build comparison for %s", result["run_id"])
     return paths
 
 

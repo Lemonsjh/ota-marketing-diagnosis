@@ -124,7 +124,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--root",
         default=os.environ.get("S14_REPORT_OUTPUT_DIR") or str(DEFAULT_REPORT_ROOT),
     )
-    parser.add_argument("--retention-days", type=int, default=7)
+    parser.add_argument("--retention-days", type=int, default=60)
     parser.add_argument("--apply", action="store_true", help="Delete matched report runs. Default is dry-run.")
     parser.add_argument(
         "--include-incomplete",

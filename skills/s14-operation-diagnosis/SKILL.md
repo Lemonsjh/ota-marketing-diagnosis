@@ -1,3 +1,8 @@
+---
+name: s14-operation-diagnosis
+description: 酒店 OTA 经营综合诊断与报告生成（S14），读取本酒店受控数据库或用户上传的 Excel，生成 M01-M08 评分、HTML 诊断报告与整改计划。用户提出全面诊断、OTA 诊断、运营诊断或生成经营报告时使用；纯只读，不做调价、库存、推广或评论写入。
+---
+
 # S14 OTA Operation Diagnosis Skill
 
 ## Purpose

@@ -218,6 +218,117 @@ h3 { font-size: 16px; color: var(--ink); }
 .trend-date { text-anchor: middle; font-size: 13px; fill: #5e746c; }
 .trend-axis { text-anchor: end; font-size: 12px; fill: #80968e; }
 
+/* KPI Sparkline Wall */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 12px;
+}
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 13px 15px 11px;
+  border-radius: 12px;
+  background: #fafcfa;
+  border: 1px solid var(--line);
+  border-top: 3px solid #9ab4aa;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(18, 52, 42, 0.08); }
+.kpi-card.is-up { border-top-color: var(--up); background: #f8fcf9; }
+.kpi-card.is-down { border-top-color: var(--down); background: #fffbf9; }
+.kpi-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.kpi-title {
+  font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.kpi-top .delta-pill { font-size: 11.5px; padding: 1px 6px; flex-shrink: 0; }
+.kpi-val { font-size: 24px; font-weight: 800; color: var(--brand); line-height: 1.15; margin: 2px 0 6px; }
+.kpi-chart { margin: 2px 0 6px; }
+.kpi-spark { display: block; width: 100%; height: 46px; }
+.kpi-foot {
+  display: flex; justify-content: space-between; gap: 8px; padding-top: 6px;
+  border-top: 1px dashed var(--line-soft); font-size: 11.5px; color: var(--muted);
+}
+
+/* Diverging Score Movement Chart */
+.div-chart {
+  margin: 4px 0 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f9fbfa;
+  border: 1px solid var(--line-soft);
+}
+.div-legend {
+  display: flex; justify-content: space-between; font-size: 12px; font-weight: 600;
+  color: var(--muted); margin-bottom: 10px; padding-inline: 2px;
+}
+.div-legend span:first-child { color: var(--down); }
+.div-legend span:last-child { color: var(--up); }
+.div-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 210px) 1fr 94px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid #edf2ee;
+}
+.div-row:first-of-type { border-top: 0; }
+.div-name { font-size: 13.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.div-track { display: grid; grid-template-columns: 1fr 2px 1fr; align-items: center; height: 18px; }
+.div-side { display: flex; align-items: center; height: 100%; }
+.div-side.is-left { justify-content: flex-end; padding-right: 4px; }
+.div-side.is-right { justify-content: flex-start; padding-left: 4px; }
+.div-axis { width: 2px; height: 22px; background: #c5d4cd; border-radius: 2px; }
+.div-bar { display: block; height: 11px; border-radius: 4px; }
+.div-bar.is-up { background: linear-gradient(90deg, #1ea36d 0%, #0d6e47 100%); }
+.div-bar.is-down { background: linear-gradient(270deg, #e05e4b 0%, #b53422 100%); }
+.div-delta { text-align: right; }
+
+/* Grouped Horizontal Bar Chart (G1..G8) */
+.gb-chart {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #f9fbfa;
+  border: 1px solid var(--line-soft);
+}
+.gb-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.gb-leg-item { display: inline-flex; align-items: center; gap: 6px; }
+.gb-swatch { display: inline-block; width: 12px; height: 9px; border-radius: 3px; }
+.gb-swatch.bar-first, .gb-fill.bar-first { background: #c5d3cc; }
+.gb-swatch.bar-prev, .gb-fill.bar-prev { background: #6fb298; }
+.gb-swatch.bar-curr, .gb-fill.bar-curr { background: #0f6e53; }
+.gb-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid #e7efea;
+}
+.gb-row:first-of-type { border-top: 0; padding-top: 4px; }
+.gb-title { font-size: 14px; font-weight: 700; color: var(--brand); }
+.gb-bars { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.gb-line { display: flex; align-items: center; gap: 8px; min-height: 12px; }
+.gb-fill { display: inline-block; height: 9px; border-radius: 4px; max-width: calc(100% - 48px); transition: width 0.25s ease; }
+.gb-num { font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.gb-empty { font-size: 11.5px; color: #96a8a0; }
+.gb-deltas { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.gb-deltas > div { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 72px; }
+.gb-deltas small { font-size: 11px; color: var(--muted); }
+
+/* Inline Table Sparkline & Status Timeline */
+.col-trend { width: 92px; text-align: center !important; }
+.mini-spark { display: inline-block; width: 76px; height: 22px; vertical-align: middle; }
+.state-track { display: inline-flex; align-items: center; justify-content: center; gap: 0; vertical-align: middle; }
+.st-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1.5px solid #ffffff; box-shadow: 0 0 0 1px #c3d1ca; }
+.st-dot.is-good { background: var(--up); box-shadow: 0 0 0 1px var(--up); }
+.st-dot.is-bad { background: var(--down); box-shadow: 0 0 0 1px var(--down); }
+.st-dot.is-missing { background: #d0dbd5; }
+.st-line { width: 14px; height: 2px; background: #cfdcd5; display: inline-block; }
+
 /* Movement Summary & Highlights */
 .counts-grid {
   display: grid;
@@ -409,6 +520,11 @@ details.item-row[open] .sum-chevron { transform: rotate(90deg); color: var(--acc
   .cmp-header, .cmp-card { padding: 16px; }
   .hero { grid-template-columns: 1fr; gap: 18px; }
   .hero-score { padding-right: 0; padding-bottom: 16px; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+  .kpi-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
+  .div-row { grid-template-columns: 110px 1fr 82px; gap: 8px; }
+  .gb-row { grid-template-columns: 1fr; gap: 8px; }
+  .gb-deltas { justify-content: flex-start; }
+  .gb-deltas > div { align-items: flex-start; }
   .counts-grid { grid-template-columns: 1fr; }
   .highlights { grid-template-columns: 1fr; }
   th:first-child { position: sticky; left: 0; background: #f6faf8; width: 150px; z-index: 1; }

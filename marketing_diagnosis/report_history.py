@@ -71,6 +71,8 @@ def collect(result, folder):
             old = db.execute("""SELECT day,items FROM diagnosis_history
                 WHERE hotel=? AND channel=? AND days=? AND day<? ORDER BY day""", (hotel, channel, days, day))
             rows = [(stamp, json.loads(data)) for stamp, data in old]
+            for _, snapshot_items in rows:
+                snapshot_items.pop("reviews", None)  # Older snapshots included yesterday’s review rate.
             if rows:
                 history[channel] = rows + [(day, json.loads(items))]
     return history

@@ -123,14 +123,6 @@ def snapshot(result, channel):
                                    metrics=indicators(row, channel, num))
     if not items:
         return None
-    opening = result.get("report_opening") or {}
-    for p in (opening.get("reviews") or {}).get("platforms", []):
-        if p.get("platform") == channel:
-            rate = p.get("rate")
-            metrics = {"昨日点评率": metric("点评率", rate * 100, "%") if rate is not None else None,
-                       "昨日退房订单": metric("订单", p.get("checkout_orders")),
-                       "昨日新增评论": metric("点评", p.get("review_count"))}
-            items["reviews"] = dict(name="昨日点评率", group=4, score=None, rule=None, metrics=metrics)
     if channel == "ctrip" and result.get("ctrip_business_radar"):
         factors = result["ctrip_business_radar"].get("factors") or {}
         metrics = {name: metric(name, factors.get(k), "", 0 if k == "service_fee_score" else 1)

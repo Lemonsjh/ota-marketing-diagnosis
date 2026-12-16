@@ -38,6 +38,9 @@ def test_daily_history_and_scope(tmp_path, monkeypatch):
     assert "口碑&lt;script&gt;" in html
     assert 'class="total-row"' in html
     assert 'class="bench-box"' in html
+    assert 'class="kpi-grid"' in html and 'class="kpi-spark"' in html
+    assert 'class="div-chart"' in html and 'class="gb-chart"' in html
+    assert 'class="mini-spark"' in html
     assert 'data-filter="changed"' in html and 'data-filter="down"' in html
     assert 'class="toggle-all-btn"' in html
     assert "section>div.scroll tr:last-child" not in html
@@ -87,3 +90,22 @@ def test_change_direction_and_neutral_filter():
     changed = channel_page("ctrip", [first, row("2026-12-02", 15, 0)])
     assert 'href="#ctrip-g7-item-0"' in changed and 'id="ctrip-g7-item-0"' in changed
     assert '变动项合计' in changed and '↓ -2分' in changed
+
+
+def test_review_rate_excluded_from_new_and_saved_history(tmp_path, monkeypatch):
+    monkeypatch.delenv("S14_HISTORY_DB", raising=False)
+    first, path = run(tmp_path, "07", 3)
+    first["report_opening"] = {"reviews": {"platforms": [
+        {"platform": "meituan", "review_count": 1, "checkout_orders": 4, "rate": 0.25}]}}
+    history.collect(first, path)
+    import sqlite3
+    with sqlite3.connect(tmp_path / "diagnosis_history.sqlite3") as db:
+        saved = json.loads(db.execute("SELECT items FROM diagnosis_history").fetchone()[0])
+        assert "reviews" not in saved and "13" in saved
+        saved["reviews"] = {"name": "昨日点评率"}
+        db.execute("UPDATE diagnosis_history SET items=?", (json.dumps(saved),))
+    data, folder = run(tmp_path, "09", 4)
+    data["report_opening"] = first["report_opening"]
+    rows = history.collect(data, folder)["meituan"]
+    assert len(rows) == 2 and all("reviews" not in items and "13" in items for _, items in rows)
+    assert data["report_opening"]["reviews"]["platforms"][0]["rate"] == 0.25

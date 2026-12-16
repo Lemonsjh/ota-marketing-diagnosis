@@ -145,11 +145,13 @@ def _plot(points: list[dict[str, Any]], platform: str, series) -> str:
         label = point["review_date"][5:]
         parts.append(f"<text x='{x(index):.1f}' y='274' text-anchor='middle'>{_e(label)}</text>")
     for key, label, color in series:
+        parts.append(f"<g class='reviews-{key}'>")
         coordinates = " ".join(f"{x(i):.1f},{y(point[key]):.1f}" for i, point in enumerate(points))
         parts.append(f"<polyline points='{coordinates}' fill='none' stroke='{color}' stroke-width='3'/>")
         for index, point in enumerate(points):
             tip = _e(f"{point['review_date']} · {label}：{point[key]}条")
             parts.append(f"<circle cx='{x(index):.1f}' cy='{y(point[key]):.1f}' r='4' fill='{color}' tabindex='0' aria-label='{tip}'><title>{tip}</title></circle>")
+        parts.append("</g>")
     return "".join(parts) + "</svg>"
 
 
@@ -164,7 +166,20 @@ def review_chart(payload: dict[str, Any], platform: str) -> str:
     note = "合计＝美团点评新增数＋大众点评新增数。" if platform == "meituan" else ""
     legend = "".join(f"<span><i style='--line:{color}'></i>{label} {_e(sum(p[key] for p in points))}条</span>"
                      for key, label, color in series)
-    return (heading + f"<div class='review-legend'>{legend}</div><div class='review-plot'>"
+    controls = ""
+    if platform == "ctrip":
+        from marketing_diagnosis.ctrip_review_scope import PLATFORMS
+        if all(key in point for point in points for key, _, _ in PLATFORMS):
+            series += tuple((key, name, "#087f64") for key, name, _ in PLATFORMS)
+            legend = ""
+            for key, name, _ in series:
+                checked = " checked" if key == "total" else ""
+                title = "合计" if key == "total" else name
+                controls += (f"<input type='radio' name='review-source' id='reviews-{key}'{checked}>"
+                             f"<label for='reviews-{key}'>{title}</label>")
+                legend += (f"<span class='reviews-{key}'><i style='--line:#087f64'></i>"
+                           f"{name} {sum(p[key] for p in points)}条</span>")
+    return (heading + controls + f"<div class='review-legend'>{legend}</div><div class='review-plot'>"
             + _plot(points, platform, series) + f"</div><p class='review-note'>{note}纵轴：新增评论数（条）；横轴：评论日期。"
             "无评论日期显示0；右侧浅色区域为当日，当日尚未结束，数据截至报告生成时。"
             "悬停或聚焦数据点可查看具体条数；本图不参与口碑评分。</p></section>")

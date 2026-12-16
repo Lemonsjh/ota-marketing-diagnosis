@@ -292,10 +292,7 @@ def channel_page(channel, history):
 def render(result, data):
     tabs, panels = [], []
     for channel, rows in data.items():
-        tabs.append(
-            f'<button type="button" data-view="{channel}">{NAMES[channel]}'
-            f'<span class="tab-count">{len(rows)} 次</span></button>'
-        )
+        tabs.append(f'<button type="button" data-view="{channel}">{NAMES[channel]}</button>')
         panels.append(f'<div id="{channel}" class="panel">{channel_page(channel, rows)}</div>')
     name = escape(str(result.get("hotel_name") or result["hotel_id"]))
     return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">

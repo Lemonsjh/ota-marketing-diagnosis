@@ -108,15 +108,6 @@ button { font: inherit; cursor: pointer; }
   color: #ffffff;
   box-shadow: 0 3px 10px rgba(15, 110, 83, 0.24);
 }
-.tab-count {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(15, 110, 83, 0.1);
-  color: inherit;
-}
-.cmp-tabs button[aria-pressed="true"] .tab-count { background: rgba(255, 255, 255, 0.2); }
 
 /* Card Sections */
 .cmp-card {

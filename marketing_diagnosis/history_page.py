@@ -96,8 +96,10 @@ def details(group, snapshots, dates, changes):
         rows = [line("诊断得分", scores, rules)] if any(scores) else []
         name = escape(item["name"])
         if any(scores):
-            _, state = delta(scores[-2], scores[-1], rules[-2] == rules[-1])
+            change, state = delta(scores[-2], scores[-1], rules[-2] == rules[-1])
             changes["scores"].append(state)
+            if state:
+                changes["breakdown"].append((abs(scores[-1][1]-scores[-2][1]), f"{name} {change}"))
         labels = dict.fromkeys(k for v in versions[::-1] for k in v.get("metrics", {}))
         for label in labels:
             values = [v.get("metrics", {}).get(label) for v in versions]
@@ -120,7 +122,7 @@ def channel_page(channel, history):
     selected = history if len(history) == 2 else [history[0], *history[-2:]]
     dates, snapshots = zip(*selected)
     totals, rules = zip(*(score(s) for s in snapshots))
-    changes = {1: [], -1: [], "scores": []}
+    changes = {"breakdown": [], 1: [], -1: [], "scores": []}
     groups, cards = [], []
     for group, title in enumerate(TITLES):
         anchor = f"{channel}-g{group+1}"
@@ -131,21 +133,23 @@ def channel_page(channel, history):
         groups.append(line(f'<a href="#{anchor}">{heading}</a>', vals, versions))
     groups.append(line("综合得分", totals, rules))
     cards_top = []
-    for state, title in ((1, "主要改善"), (-1, "需要关注")):
+    for state, title in ((1, "改善的指标"), (-1, "需关注的指标")):
         unique = {}
         for _, text in sorted(changes[state], key=lambda x: x[0]):
             unique.setdefault(text.split(" · ")[0], text)
         lis = "".join(list(unique.values())[:3]) or "<li>暂无明显变化</li>"
         cards_top.append(f'<div><h3>{title}</h3><ul>{lis}</ul></div>')
     counts = changes["scores"]
+    breakdown = "　".join(label for _, label in sorted(changes["breakdown"], reverse=True))
+    breakdown = f'<p class="breakdown">{breakdown}</p>' if breakdown else ""
     comparison = "较上次" if len(dates) == 3 else "较首次"
     extra = f'<p>较首次　{delta(totals[0],totals[-1],rules[0]==rules[-1])[0]}</p>' if len(dates) == 3 else ""
     return f'''<section class="hero"><div><h3>本次综合得分</h3><strong>{show(totals[-1])}</strong>
     <p>{comparison}　{delta(totals[-2],totals[-1],rules[-2]==rules[-1])[0]}</p>{extra}</div>
     <div><h3>历次诊断得分 <small>共 {len(history)} 个诊断日</small></h3>{trend(history)}</div></section>
     <section><h2>得分变化 <small>{comparison} · 仅统计可比评分项</small></h2>
-    <div class="counts"><b class="up">{counts.count(1)} 项改善</b><b class="down">{counts.count(-1)} 项下降</b>
-    <b>{counts.count(0)} 项持平</b></div><div class="highlights">{"".join(cards_top)}</div></section>
+    <div class="counts"><b class="up">{counts.count(1)} 项涨分</b><b class="down">{counts.count(-1)} 项降分</b>
+    <b>{counts.count(0)} 项持平</b></div>{breakdown}<div class="highlights">{"".join(cards_top)}</div></section>
     <section><h2>板块对比</h2>{table(dates,groups)}
     <p>点击板块查看明细。— 表示未计分或缺少数据。评分规则或计分项变化时，保留原分数，不计算分差，趋势线断开。</p></section>
     <h2>各项表现 <small>展开查看历史指标</small></h2>{"".join(cards)}'''

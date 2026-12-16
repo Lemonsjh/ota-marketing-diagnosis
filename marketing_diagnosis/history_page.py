@@ -3,6 +3,8 @@ from html import escape
 from .history_metrics import metric
 from .report_groups import TITLES
 from .history_style import STYLE
+from .history_script import SCRIPT
+from .history_trend import trend
 
 NAMES = {"meituan": "美团", "ctrip": "携程"}
 DASH = "—"
@@ -36,12 +38,14 @@ def delta(old, new, compatible=True):
         return '<span class="delta-pill neutral">有变化</span>', None
     direction = new[3] * (1 if diff > 0 else -1)
     tone = {1: "up", -1: "down", 0: "neutral"}[direction]
-    prefix = {1: "▲ ", -1: "▼ ", 0: ""}[direction]
+    prefix = "↑ " if diff > 0 else "↓ "
     unit = new[2]
     if unit == "名":
+        prefix = ""
         text = ("提升" if diff < 0 else "下降") + f"{abs(diff):g}名"
     elif not unit and new[0] in ("已开通", "已报名", "已参与", "已参加", "已上传", "已配置", "已达标",
                                   "未开通", "未报名", "未参与", "未参加", "未上传", "未配置", "未达标"):
+        prefix = ""
         text = new[0]
     else:
         text = f"{diff:+g}" + (" 个百分点" if unit == "%" else unit)
@@ -76,93 +80,20 @@ def line(label, values, rules=None, *, row_class=""):
     return f"<tr{cls}><th>{label}</th>{cells}</tr>"
 
 
-def trend(rows, channel="ch"):
-    points = [(day, *score(items)) for day, items in rows]
-    values = [v[1] for _, v, _ in points if v]
-    if not values:
-        return '<p class="sec-note">暂无可比较的得分</p>'
-    min_v, max_v = min(values), max(values)
-    pad = max(2.0, round((max_v - min_v) * 0.2, 1))
-    low, high = max(0.0, min_v - pad), max_v + pad
-    if high - low < 4:
-        high = low + 4
-    grad_id = f"trend-grad-{channel}"
-    left, right, top, bottom = 54.0, 578.0, 26.0, 128.0
-    span_x = right - left
-    span_y = bottom - top
-
-    parts = [
-        f'<div class="trend-wrap"><svg class="trend-svg" viewBox="0 0 620 162" role="img" aria-label="历次诊断得分趋势">',
-        f'<defs><linearGradient id="{grad_id}" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0%" stop-color="#0f6e53" stop-opacity="0.22"/>'
-        f'<stop offset="100%" stop-color="#0f6e53" stop-opacity="0.01"/>'
-        f'</linearGradient></defs>',
-    ]
-    for frac in (0.0, 0.5, 1.0):
-        y = top + span_y * frac
-        tick = high - (high - low) * frac
-        dash = ' stroke-dasharray="3 4"' if frac != 1.0 else ""
-        parts.append(f'<line x1="{left}" y1="{y:.1f}" x2="{right}" y2="{y:.1f}" stroke="#dfe9e3"{dash}/>')
-        parts.append(f'<text class="trend-axis" x="{left - 8}" y="{y + 4:.1f}">{tick:.0f}</text>')
-
-    coords = []
-    n = len(points)
-    for i, (day, value, rule) in enumerate(points):
-        if not value:
-            coords.append(None)
-            continue
-        x = left + (span_x * i / (n - 1) if n > 1 else span_x / 2)
-        y = bottom - (value[1] - low) * span_y / (high - low)
-        coords.append((x, y, day, value, rule, i))
-
-    # Build contiguous rule-compatible segments for area fill + stroke
-    segments, current_seg = [], []
-    for pt in coords:
-        if pt is None:
-            if current_seg:
-                segments.append(current_seg)
-                current_seg = []
-            continue
-        if current_seg and current_seg[-1][4] != pt[4]:
-            segments.append(current_seg)
-            current_seg = [pt]
-        else:
-            current_seg.append(pt)
-    if current_seg:
-        segments.append(current_seg)
-
-    for seg in segments:
-        if len(seg) >= 2:
-            line_d = " ".join(
-                f"{'M' if idx == 0 else 'L'}{p[0]:.1f} {p[1]:.1f}"
-                for idx, p in enumerate(seg)
-            )
-            area_d = f"{line_d} L{seg[-1][0]:.1f} {bottom:.1f} L{seg[0][0]:.1f} {bottom:.1f} Z"
-            parts.append(f'<path d="{area_d}" fill="url(#{grad_id})"/>')
-            parts.append(f'<path d="{line_d}" fill="none" stroke="#0f6e53" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>')
-
-    step = 1 if n <= 7 else max(2, (n - 1) // 5)
-    for pt in coords:
-        if pt is None:
-            continue
-        x, y, day, value, _, i = pt
-        is_latest = i == n - 1
-        if is_latest:
-            parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="9.5" fill="#0f6e53" fill-opacity="0.16"/>')
-        r = 5.5 if is_latest else 4.5
-        parts.append(
-            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="#0f6e53" stroke="#ffffff" stroke-width="2">'
-            f'<title>{day} · {show(value)}</title></circle>'
-        )
-        show_label = n <= 7 or i in (0, n - 1) or (i % step == 0 and n - 1 - i >= step * 0.6)
-        if show_label:
-            val_cls = "trend-val is-latest" if is_latest else "trend-val"
-            parts.append(f'<text class="{val_cls}" x="{x:.1f}" y="{max(14.0, y - 11):.1f}">{value[1]:g}</text>')
-            parts.append(f'<text class="trend-date" x="{x:.1f}" y="149">{day[5:]}</text>')
-    return "".join(parts) + "</svg></div>"
+def score_changes(rows, previous):
+    if not rows:
+        return ""
+    def row(name, old, new, cls=""):
+        change = delta(metric("得分", old, "分", 1), metric("得分", new, "分", 1))[0]
+        return (f'<tr class="{cls}"><th>{name}</th><td>{old:g}</td>'
+                f'<td class="col-current">{new:g}</td><td>{change}</td></tr>')
+    body = "".join(row(name, old, new) for name, old, new in sorted(rows, key=lambda r: -abs(r[2]-r[1])))
+    body += row("变动项合计", sum(r[1] for r in rows), sum(r[2] for r in rows), "total-row")
+    return (f'<div class="scroll moves"><table><thead><tr><th>变动项目</th><th>{previous}</th>'
+            f'<th class="col-current">本次</th><th>分差</th></tr></thead><tbody>{body}</tbody></table></div>')
 
 
-def details(group, snapshots, dates, changes):
+def details(group, snapshots, dates, changes, anchor):
     parts = []
     for key, item in snapshots[-1].items():
         if item["group"] != group:
@@ -172,15 +103,14 @@ def details(group, snapshots, dates, changes):
         rules = [v.get("rule") for v in versions]
         rows = [line("诊断得分", scores, rules)] if any(scores) else []
         name = escape(item["name"])
+        target = f"{anchor}-item-{len(parts)}"
         score_state = None
         if any(scores):
-            change, score_state = delta(scores[-2], scores[-1], rules[-2] == rules[-1])
+            _, score_state = delta(scores[-2], scores[-1], rules[-2] == rules[-1])
             changes["scores"].append(score_state)
             if score_state:
-                changes["breakdown"].append(
-                    (abs(scores[-1][1] - scores[-2][1]), f'<span class="score-chip">{name} {change}</span>')
-                )
-        metric_changed = False
+                changes["breakdown"].append((f'<a href="#{target}">{name}</a>', scores[-2][1], scores[-1][1]))
+        metric_changed = scores[-2] != scores[-1]
         labels = dict.fromkeys(k for v in versions[::-1] for k in v.get("metrics", {}))
         for label in labels:
             values = [v.get("metrics", {}).get(label) for v in versions]
@@ -188,7 +118,7 @@ def details(group, snapshots, dates, changes):
                 continue
             rows.append(line(escape(label), values))
             change, state = delta(values[-2], values[-1])
-            if state:
+            if values[-2] != values[-1]:
                 metric_changed = True
             if state and not any(x in label for x in (" · 流失", " · 房费", " · RevPAR", " · 出租率", " · 间夜")):
                 priority = 0 if any(t in label for t in ("评分", "转化率", "ROI", "低效房型占比", "订单数", "未回复")) else 1
@@ -215,7 +145,7 @@ def details(group, snapshots, dates, changes):
             right = '<span class="sec-note">查看指标</span>'
         body = table(dates, rows) if rows else '<p class="sec-note">暂无可对比的指标</p>'
         parts.append(
-            f'<details class="item-row" data-state="{row_state}">'
+            f'<details id="{target}" class="item-row" data-state="{row_state}">'
             f'<summary><span class="sum-left"><span class="sum-chevron">▸</span>'
             f'<span class="state-dot {dot_cls}"></span><span>{name}</span></span>'
             f'<span class="sum-right">{right}</span></summary>'
@@ -225,6 +155,7 @@ def details(group, snapshots, dates, changes):
 
 
 def channel_page(channel, history):
+    points = [(day, *score(items)) for day, items in history]
     selected = history if len(history) == 2 else [history[0], *history[-2:]]
     dates, snapshots = zip(*selected)
     totals, rules = zip(*(score(s) for s in snapshots))
@@ -235,7 +166,7 @@ def channel_page(channel, history):
         anchor = f"{channel}-g{group+1}"
         heading = f"G{group+1}　{title}"
         vals, versions = zip(*(score(s, group) for s in snapshots))
-        content = details(group, snapshots, dates, changes)
+        content = details(group, snapshots, dates, changes, anchor)
         grp_diff, _ = delta(vals[-2], vals[-1], versions[-2] == versions[-1])
         grp_badge = (
             f'<span class="group-badge">本次 <strong>{show(vals[-1])}</strong> {_cell_delta(grp_diff)}</span>'
@@ -261,8 +192,7 @@ def channel_page(channel, history):
         cards_top.append(f'<div class="hl-box {box_cls}"><h3><span>{icon}</span>{title}</h3><ul class="hl-list">{lis}</ul></div>')
 
     counts = changes["scores"]
-    chips = "".join(chip for _, chip in sorted(changes["breakdown"], reverse=True))
-    breakdown = f'<div class="chip-list">{chips}</div>' if chips else ""
+    breakdown = score_changes(changes["breakdown"], comparison[1:])
 
     benchmarks = [
         f'<div class="bench-box"><div class="bench-label"><span>首次</span><span>{dates[0][5:]}</span></div>'
@@ -294,7 +224,7 @@ def channel_page(channel, history):
     </div>
     <div class="hero-trend">
       <div class="sec-head"><h3>历次诊断得分趋势</h3><span class="sec-note">共 {len(history)} 个诊断日</span></div>
-      {trend(history, channel)}
+      {trend(points, channel)}{trend(points, channel, narrow=True)}
     </div>
     </section>
     <section class="cmp-card">
@@ -352,46 +282,4 @@ def render(result, data):
 <nav class="cmp-tabs" role="tablist" aria-label="对比渠道">{''.join(tabs)}</nav>
 {''.join(panels)}
 </main>
-<script>
-const tabs=[...document.querySelectorAll('button[data-view]')];
-function select(key){{
-  tabs.forEach(t=>{{
-    t.setAttribute('aria-pressed',t.dataset.view===key);
-    document.getElementById(t.dataset.view).hidden=t.dataset.view!==key;
-  }});
-  document.getElementById('back').href='report.html?channel='+key;
-}}
-for(const t of tabs)t.onclick=()=>{{select(t.dataset.view);history.replaceState(null,'','?channel='+t.dataset.view);}};
-for(const panel of document.querySelectorAll('.panel')){{
-  const filterBtns=[...panel.querySelectorAll('.filter-btn')];
-  const toggleBtn=panel.querySelector('.toggle-all-btn');
-  const groups=[...panel.querySelectorAll('.group-card')];
-  const empty=panel.querySelector('.filter-empty');
-  function applyFilter(mode){{
-    filterBtns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===mode));
-    let visibleItems=0;
-    for(const g of groups){{
-      let groupVisible=0;
-      for(const d of g.querySelectorAll('details.item-row')){{
-        const st=d.dataset.state;
-        const show=mode==='all'||(mode==='down'?st==='down':st!=='flat');
-        d.hidden=!show;
-        if(show){{groupVisible++;visibleItems++;}}
-      }}
-      g.hidden=mode!=='all'&&groupVisible===0;
-    }}
-    if(empty)empty.hidden=mode==='all'||visibleItems>0;
-  }}
-  filterBtns.forEach(b=>b.onclick=()=>applyFilter(b.dataset.filter));
-  if(toggleBtn){{
-    toggleBtn.onclick=()=>{{
-      const expand=toggleBtn.dataset.toggle==='expand';
-      for(const d of panel.querySelectorAll('details.item-row')){{if(!d.hidden)d.open=expand;}}
-      toggleBtn.dataset.toggle=expand?'collapse':'expand';
-      toggleBtn.textContent=expand?'全部收起':'全部展开';
-    }};
-  }}
-}}
-const key=location.hash.slice(1).split('-')[0]||new URLSearchParams(location.search).get('channel');
-select(tabs.some(t=>t.dataset.view===key)?key:tabs[0].dataset.view);
-</script></body></html>"""
+<script>{SCRIPT}</script></body></html>"""

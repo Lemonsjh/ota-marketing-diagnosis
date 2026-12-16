@@ -69,3 +69,21 @@ def test_history_failure_keeps_report(tmp_path, monkeypatch):
     reports.write_reports(data, path)
     assert target.read_text() == "working"
     assert not (path / "public.db").exists()
+
+
+def test_change_direction_and_neutral_filter():
+    from marketing_diagnosis.history_page import channel_page
+    down = delta(metric("未回复", 1), metric("未回复", 0))[0]
+    up = delta(metric("低效房型占比", "62.5%"), metric("低效房型占比", "75%"))[0]
+    assert 'pill up">↓ -1' in down and 'pill down">↑ +12.5' in up
+
+    def row(day, spend, score):
+        return day, {"9": dict(name="推广", group=6, rule=1, score=score,
+                               metrics={"推广投入": metric("推广投入", spend)})}
+
+    first = row("2026-12-01", 10, 2)
+    same = channel_page("ctrip", [first, row("2026-12-02", 15, 2)])
+    assert 'data-state="changed"' in same
+    changed = channel_page("ctrip", [first, row("2026-12-02", 15, 0)])
+    assert 'href="#ctrip-g7-item-0"' in changed and 'id="ctrip-g7-item-0"' in changed
+    assert '变动项合计' in changed and '↓ -2分' in changed

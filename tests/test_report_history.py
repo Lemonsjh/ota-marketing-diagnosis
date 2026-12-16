@@ -36,6 +36,11 @@ def test_daily_history_and_scope(tmp_path, monkeypatch):
     html = history.publish(data, path / "report.html").read_text(encoding="utf8")
     assert "较上次" in html and "-2分" in html and "-4分" in html
     assert "口碑&lt;script&gt;" in html
+    assert 'class="total-row"' in html
+    assert 'class="bench-box"' in html
+    assert 'data-filter="changed"' in html and 'data-filter="down"' in html
+    assert 'class="toggle-all-btn"' in html
+    assert "section>div.scroll tr:last-child" not in html
 
 
 def test_import_and_rule_changes(tmp_path, monkeypatch):

@@ -181,6 +181,10 @@ def process(data: dict[str, Any]) -> dict[str, Any]:
     attach_recent_reviews(result, data)
     items = result.setdefault("ctrip_items", {})
 
+    reputation = items.get("12") or items.get(12)
+    if isinstance(reputation, dict) and data.get("ctrip_review_trend"):
+        reputation["review_trend"] = data["ctrip_review_trend"]
+
     existing_flow = items.get("3") or items.get(3)
     items["3"] = build_flow_item(
         sections,

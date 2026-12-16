@@ -32,3 +32,34 @@ def ctrip_review_filters(columns, params):
             filters.append(f"COALESCE(LOWER(TRIM(`{column}`)), '') NOT IN ({placeholders})")
             params.extend(TONGCHENG)
     return filters
+
+
+def load_review_trend(cursor, table, hotel_id):
+    from datetime import timedelta
+    from marketing_diagnosis.db_loader import _safe_identifier, _table_columns
+    from marketing_diagnosis.meituan_recent_reviews import _window
+
+    start, end = _window()
+    trend = {"period_start": start.isoformat(), "period_end": end.isoformat(),
+             "period_days": 15, "includes_today": True, "daily_points": [], "data_status": "error"}
+    columns, error = _table_columns(cursor, table)
+    if error or not hotel_id or not {"hotel_id", "review_time", "platform_scope"} <= set(columns):
+        return trend
+    params = [hotel_id, start.isoformat(), (end + timedelta(days=1)).isoformat()]
+    filters = ctrip_review_filters(columns, params)
+    names = [name for key, label, _ in PLATFORMS for name in (key, label)] + ["去哪兒"]
+    filters.append("LOWER(TRIM(platform_scope)) IN (" + ", ".join(["%s"] * len(names)) + ")")
+    try:
+        cursor.execute(
+            f"SELECT DATE(review_time) AS review_date, COUNT(*) AS review_count FROM {_safe_identifier(table)} "
+            "WHERE hotel_id=%s AND review_time>=%s AND review_time<%s AND "
+            + " AND ".join(filters) + " GROUP BY DATE(review_time)",
+            params + names,
+        )
+        counts = {str(row["review_date"]): int(row["review_count"]) for row in cursor.fetchall()}
+    except Exception as exc:
+        return {**trend, "error_type": type(exc).__name__}
+    days = ((start + timedelta(days=i)).isoformat() for i in range(15))
+    return {**trend, "data_status": "ok", "daily_points": [
+        {"review_date": day, "total": counts.get(day, 0)} for day in days
+    ]}

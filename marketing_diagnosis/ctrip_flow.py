@@ -271,6 +271,8 @@ def load_mysql_dsn_dataset(
                                 "ctrip_promotion_activity_performance", "ctrip_video_upload_status"):
                     dataset.setdefault(section, [])
                 return dataset
+            from marketing_diagnosis.ctrip_review_scope import load_review_trend
+            dataset["ctrip_review_trend"] = load_review_trend(cursor, table_map["ctrip_reviews"], ctrip_id)
             dataset[RADAR_KEY] = load_business_radar(cursor, table_map[RADAR_KEY], hotel_id)
             rows, diag = _load_flow_rows(
                 cursor,

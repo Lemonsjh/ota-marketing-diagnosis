@@ -5,6 +5,7 @@ from typing import Any
 from marketing_diagnosis import ctrip_report_v54 as upstream
 from marketing_diagnosis.ctrip_reputation_style import STYLE
 from marketing_diagnosis.ctrip_review_scope import PLATFORMS, REPUTATION_FULL_SCORE, current_reputation_item
+from marketing_diagnosis.meituan_recent_reviews import review_chart, trend_style
 
 TARGET = 4.7
 
@@ -131,6 +132,7 @@ def build_content(payload: dict[str, Any]) -> str:
         + comparison
         + f"<div class='rep-insight'>{insight}</div>"
         + details
+        + (review_chart(payload["review_trend"], "ctrip") if payload.get("review_trend") else "")
         + "</div>"
     )
 
@@ -142,7 +144,7 @@ def install() -> None:
 
     def build_head() -> str:
         head = original_build_head()
-        return head.replace("</head>", STYLE + "</head>", 1)
+        return head.replace("</head>", STYLE + trend_style("ctrip") + "</head>", 1)
 
     upstream._reputation_card_content = build_content
     upstream.build_head = build_head

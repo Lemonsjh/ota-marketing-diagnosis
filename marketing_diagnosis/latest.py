@@ -74,7 +74,7 @@ def normalize_dataset(raw):
         if isinstance(raw.get(key), list):
             raw[key] = [row for row in raw[key] if not isinstance(row, dict) or not is_tongcheng_review(row)]
     result = _normalize_dataset(raw)
-    for key in ("report_opening", "promotion_balances", RADAR_KEY):
+    for key in ("report_opening", "promotion_balances", "ctrip_review_trend", RADAR_KEY):
         if isinstance(raw.get(key), dict):
             result[key] = raw[key]
     sections = result.setdefault("sections", {})

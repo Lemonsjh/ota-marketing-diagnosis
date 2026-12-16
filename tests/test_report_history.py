@@ -43,6 +43,8 @@ def test_daily_history_and_scope(tmp_path, monkeypatch):
     assert 'class="mini-spark"' in html
     assert 'data-filter="changed"' in html and 'data-filter="down"' in html
     assert 'class="toggle-all-btn"' in html
+    assert "max-width: none" in html
+    assert "align-items:center" in history.link("<head></head><header><button>导出报告</button></header>")
     assert "section>div.scroll tr:last-child" not in html
 
 

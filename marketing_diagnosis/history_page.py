@@ -300,18 +300,21 @@ def render(result, data):
     name = escape(str(result.get("hotel_name") or result["hotel_id"]))
     return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{name} · 经营改善对比</title>
-<style>{STYLE}</style><body><main>
+<style>{STYLE}</style><body>
 <header class="cmp-header">
-  <div>
-    <div class="cmp-meta-row">
-      <span class="cmp-hotel-badge">{name}</span>
-      <span class="cmp-period">统计周期 {escape(result['period_start'])} 至 {escape(result['period_end'])}</span>
+  <div class="cmp-wrap cmp-header-inner">
+    <div>
+      <div class="cmp-meta-row">
+        <span class="cmp-hotel-badge">{name}</span>
+        <span class="cmp-period">统计周期 {escape(result['period_start'])} 至 {escape(result['period_end'])}</span>
+      </div>
+      <h1>经营改善对比</h1>
+      <p class="cmp-subtitle">同口径对比历次诊断得分与核心经营指标走势</p>
     </div>
-    <h1>经营改善对比</h1>
-    <p class="cmp-subtitle">同口径对比历次诊断得分与核心经营指标走势</p>
+    <a id="back" class="cmp-back" href="report.html">返回诊断报告 ↗</a>
   </div>
-  <a id="back" class="cmp-back" href="report.html">返回诊断报告 ↗</a>
 </header>
+<main>
 <nav class="cmp-tabs" role="tablist" aria-label="对比渠道">{''.join(tabs)}</nav>
 {''.join(panels)}
 </main>

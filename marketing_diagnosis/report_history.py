@@ -93,6 +93,6 @@ def link(document):
     marker = re.search(r"<a id='rectification-open'|<button\b[^>]*>\s*导出报告|</header>", document)
     if not marker:
         return document
-    style = """<style>#history-open{display:inline-flex;text-decoration:none;white-space:nowrap;margin-right:8px}
+    style = """<style>#history-open{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;margin-inline-end:.5rem}
     @media print{#history-open{display:none}}</style>"""
     return (document[:marker.start()] + button + document[marker.start():]).replace("</head>", style + "</head>", 1)

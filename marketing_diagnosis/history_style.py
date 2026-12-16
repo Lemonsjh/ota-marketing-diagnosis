@@ -33,7 +33,8 @@ body {
   font: 15px/1.55 "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
 }
-main { max-width: 1200px; margin: 0 auto; padding: 24px 22px 84px; }
+.cmp-wrap { width: 100%; max-width: none; margin: 0 auto; padding-inline: clamp(16px, 2.5vw, 36px); }
+main { width: 100%; max-width: none; margin: 0 auto; padding: 18px clamp(16px, 2.5vw, 36px) 72px; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button { font: inherit; cursor: pointer; }
@@ -41,16 +42,19 @@ button { font: inherit; cursor: pointer; }
 
 /* Header */
 .cmp-header {
+  width: 100%;
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+  color: #e6f2ec;
+  border-bottom: 1px solid #285747;
+  box-shadow: 0 3px 14px rgba(18, 52, 42, 0.12);
+}
+.cmp-header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
   flex-wrap: wrap;
-  padding: 22px 28px;
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
-  color: #e6f2ec;
-  border-radius: 16px;
-  box-shadow: 0 6px 22px rgba(18, 52, 42, 0.14);
+  padding-block: 20px 22px;
 }
 .cmp-meta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .cmp-hotel-badge {
@@ -160,7 +164,7 @@ h3 { font-size: 16px; color: var(--ink); }
 /* Hero */
 .hero {
   display: grid;
-  grid-template-columns: minmax(270px, 1fr) minmax(360px, 1.85fr);
+  grid-template-columns: minmax(320px, 1fr) minmax(420px, 2.2fr);
   gap: 24px;
   align-items: stretch;
 }
@@ -221,7 +225,7 @@ h3 { font-size: 16px; color: var(--ink); }
 /* KPI Sparkline Wall */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 12px;
 }
 .kpi-card {
@@ -516,8 +520,10 @@ details.item-row[open] .sum-chevron { transform: rotate(90deg); color: var(--acc
 }
 
 @media (max-width: 820px) {
+  .cmp-wrap { padding-inline: 12px; }
   main { padding: 14px 12px 64px; }
-  .cmp-header, .cmp-card { padding: 16px; }
+  .cmp-header-inner { padding-block: 16px; }
+  .cmp-card { padding: 16px; }
   .hero { grid-template-columns: 1fr; gap: 18px; }
   .hero-score { padding-right: 0; padding-bottom: 16px; border-right: 0; border-bottom: 1px solid var(--line-soft); }
   .kpi-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }

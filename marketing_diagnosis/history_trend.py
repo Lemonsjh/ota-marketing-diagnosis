@@ -13,8 +13,13 @@ def trend(points, channel="ch", narrow=False):
     grad_id = f"trend-grad-{channel}-{int(narrow)}"
     width = 320 if narrow else 620
     variant = "mobile" if narrow else "desktop"
-    left, right, top, bottom = 44.0, width - 32, 32.0, 124.0
-    span_x = right - left
+    axis_x = 38.0 if narrow else 46.0
+    grid_left = 44.0 if narrow else 54.0
+    grid_right = width - (12.0 if narrow else 18.0)
+    plot_left = 64.0 if narrow else 78.0
+    plot_right = width - (26.0 if narrow else 38.0)
+    top, bottom = 32.0, 124.0
+    span_x = plot_right - plot_left
     span_y = bottom - top
 
     parts = [
@@ -26,10 +31,11 @@ def trend(points, channel="ch", narrow=False):
     ]
     for frac in (0.0, 0.5, 1.0):
         y = top + span_y * frac
-        tick = high - (high - low) * frac
+        tick = round(high - (high - low) * frac, 1)
+        tick_text = f"{tick:g}"
         dash = ' stroke-dasharray="3 4"' if frac != 1.0 else ""
-        parts.append(f'<line x1="{left}" y1="{y:.1f}" x2="{right}" y2="{y:.1f}" stroke="#dfe9e3"{dash}/>')
-        parts.append(f'<text class="trend-axis" x="{left - 14}" y="{y + 4:.1f}">{tick:.1f}</text>')
+        parts.append(f'<line x1="{grid_left}" y1="{y:.1f}" x2="{grid_right}" y2="{y:.1f}" stroke="#dfe9e3"{dash}/>')
+        parts.append(f'<text class="trend-axis" x="{axis_x}" y="{y + 4:.1f}">{tick_text}</text>')
 
     coords = []
     n = len(points)
@@ -37,7 +43,7 @@ def trend(points, channel="ch", narrow=False):
         if not value:
             coords.append(None)
             continue
-        x = left + (span_x * i / (n - 1) if n > 1 else span_x / 2)
+        x = plot_left + (span_x * i / (n - 1) if n > 1 else span_x / 2)
         y = bottom - (value[1] - low) * span_y / (high - low)
         coords.append((x, y, day, value, rule, i))
 

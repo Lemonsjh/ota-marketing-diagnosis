@@ -7,7 +7,7 @@ from html import escape
 DASH = "—"
 _GOOD_STATES = frozenset({"已开通", "已报名", "已参与", "已参加", "已上传", "已配置", "已达标", "正常展示"})
 _BAD_STATES = frozenset({"未开通", "未报名", "未参与", "未参加", "未上传", "未配置", "未达标", "未展示"})
-_SKIP_KPI_LABEL = re.compile(r"同行均值|竞争圈平均|排名|^\d{4}-\d\d\s*·| · (?:流失|房费|RevPAR|出租率|间夜)")
+_SKIP_KPI_LABEL = re.compile(r"同行均值|竞争圈平均|排名|天数|有效.*天|样本|覆盖|^\d{4}-\d\d\s*·| · (?:流失|房费|RevPAR|出租率|间夜)")
 _KPI_TIERS = (
     (0, "口碑评分", re.compile(r"评分")),
     (1, "转化效率", re.compile(r"转化率|点击率")),
@@ -37,7 +37,7 @@ def _tone_for_series(valid_points, direction):
     return "neutral", "#527066"
 
 
-def sparkline_svg(series, *, width=220, height=48, compact=False, uid="sp"):
+def sparkline_svg(series, *, width=220, height=48, compact=False, uid="sp", color_override=None):
     """Render an inline SVG sparkline across all available dated points."""
     valid = [(idx, day, val) for idx, (day, val) in enumerate(series) if _metric_num(val) is not None]
     if len(valid) < 2:
@@ -46,10 +46,19 @@ def sparkline_svg(series, *, width=220, height=48, compact=False, uid="sp"):
     direction = sample[3]
     invert_y = sample[2] == "名"
     _, color = _tone_for_series([(d, v) for _, d, v in valid], direction)
+    if color_override:
+        color = color_override
     nums = [v[1] for _, _, v in valid]
     lo, hi = min(nums), max(nums)
-    pad_x = 5.0 if compact else 8.0
-    pad_y = 4.0 if compact else 7.0
+    # Prevent tiny relative fluctuations (e.g. 4.3 -> 4.4) from exaggerating into full-height cliffs
+    if not compact and hi > lo:
+        mid = (hi + lo) / 2.0
+        min_span = abs(mid) * 0.12 if sample[2] != "%" else max(1.5, abs(mid) * 0.12)
+        if (hi - lo) < min_span:
+            half = min_span / 2.0
+            lo, hi = mid - half, mid + half
+    pad_x = 5.0 if compact else 14.0
+    pad_y = 4.0 if compact else 8.0
     span_x = width - pad_x * 2
     span_y = height - pad_y * 2
     total_slots = max(1, len(series) - 1)
@@ -175,31 +184,58 @@ def kpi_wall_html(channel, history, selected_dates, selected_snapshots, delta_fn
     chosen = [items[i] for i in range(8) for items in by_item.values() if len(items) > i][:8]
 
     cards = []
+    is_three = len(selected_dates) == 3
+    comparison = "较上次" if is_three else "较首次"
     for idx, (_, _, _, item_name, label, curr, prev, first, chg_html, state, series) in enumerate(chosen):
-        spark = sparkline_svg(series, width=220, height=46, compact=False, uid=f"{channel}-{idx}")
-        tone = "is-up" if state == 1 else "is-down" if state == -1 else ""
-        title = f"{item_name} · {label}" if label in ("近30天订单", "成交金额") else label
-        if len(selected_dates) == 3:
-            foot = (
-                f'<span>首次 {show_fn(first)}</span>'
-                f'<span>上次 {show_fn(prev)}</span>'
+        first_chg_html, first_state = delta_fn(first, curr)
+        mixed = is_three and state == 1 and first_state == -1
+        if mixed:
+            tone = "is-mixed"
+            spark_color = "#b06a14"
+        elif state == 1:
+            tone = "is-up"
+            spark_color = "#0d6e47"
+        elif state == -1:
+            tone = "is-down"
+            spark_color = "#b53422"
+        else:
+            tone = ""
+            spark_color = "#527066"
+        spark = sparkline_svg(series, width=240, height=44, compact=False, uid=f"{channel}-{idx}", color_override=spark_color)
+        generic_labels = ("近30天订单", "成交金额", "预订订单金额（元）", "推广订单", "订单数")
+        short_item = item_name.split("·")[-1].strip() if "·" in item_name else item_name
+        title = f"{short_item} · {label}" if label in generic_labels and short_item not in label else label
+        hint = '<span class="kpi-hint">越低越好</span>' if curr[3] == -1 else ""
+        delta_cell = f'<span class="delta-dash">{DASH}</span>' if chg_html == DASH else chg_html
+        first_delta_cell = f'<span class="delta-dash">{DASH}</span>' if first_chg_html == DASH else first_chg_html
+        if is_three:
+            stages = (
+                f'<div class="kpi-stages">'
+                f'<div class="kpi-st"><span class="kpi-st-k">首次 {escape(selected_dates[0][5:])}</span><span class="kpi-st-v">{show_fn(first)}</span></div>'
+                f'<div class="kpi-st"><span class="kpi-st-k">上次 {escape(selected_dates[1][5:])}</span><span class="kpi-st-v">{show_fn(prev)}</span></div>'
+                f'<div class="kpi-st is-curr"><span class="kpi-st-k">本次 {escape(selected_dates[2][5:])}</span><span class="kpi-st-v">{show_fn(curr)}</span></div>'
+                f'</div>'
+                f'<div class="kpi-vs-first"><span>较首次</span>{first_delta_cell}</div>'
             )
         else:
-            foot = f'<span>首次 {show_fn(first)}</span><span>本次 {show_fn(curr)}</span>'
-        delta_cell = f'<span class="delta-dash">{DASH}</span>' if chg_html == DASH else chg_html
+            stages = (
+                f'<div class="kpi-stages is-two">'
+                f'<div class="kpi-st"><span class="kpi-st-k">首次 {escape(selected_dates[0][5:])}</span><span class="kpi-st-v">{show_fn(first)}</span></div>'
+                f'<div class="kpi-st is-curr"><span class="kpi-st-k">本次 {escape(selected_dates[1][5:])}</span><span class="kpi-st-v">{show_fn(curr)}</span></div>'
+                f'</div>'
+            )
         cards.append(
             f'<div class="kpi-card {tone}">'
-            f'<div class="kpi-top"><span class="kpi-title" title="{escape(item_name)} · {escape(label)}">{escape(title)}</span>{delta_cell}</div>'
-            f'<div class="kpi-val">{show_fn(curr)}</div>'
+            f'<div class="kpi-head"><span class="kpi-title" title="{escape(item_name)} · {escape(label)}">{escape(title)}</span>{hint}</div>'
+            f'<div class="kpi-main"><span class="kpi-val">{show_fn(curr)}</span><div class="kpi-badge-wrap"><span class="kpi-cmp-lbl">{comparison}</span>{delta_cell}</div></div>'
             f'<div class="kpi-chart">{spark}</div>'
-            f'<div class="kpi-foot">{foot}</div>'
+            f'{stages}'
             f'</div>'
         )
-    comparison = "较上次" if len(selected_dates) == 3 else "较首次"
     return (
         f'<section class="cmp-card">'
         f'<div class="sec-head"><h2>核心经营指标走势</h2>'
-        f'<span class="sec-note">历次诊断趋势 · 变化值{comparison}</span></div>'
+        f'<span class="sec-note">节点从左到右对应首次 → {"上次 → " if is_three else ""}本次</span></div>'
         f'<div class="kpi-grid">{"".join(cards)}</div>'
         f'</section>'
     )

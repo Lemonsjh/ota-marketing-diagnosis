@@ -124,3 +124,32 @@ def test_charts_skip_subscores_and_break_on_missing_dates():
     days = ["2026-12-01", "2026-12-02"]
     page = kpi_wall_html("ctrip", list(zip(days, [items, items])), days, [items, items], delta, show)
     assert "ROI" in page and "订单页到提交转化" not in page
+
+
+def test_kpi_cards_clarity_and_trend_axis_spacing():
+    import re
+    from marketing_diagnosis.history_charts import kpi_wall_html
+    from marketing_diagnosis.history_page import show
+    from marketing_diagnosis.history_trend import trend
+
+    days = ["2026-12-01", "2026-12-10", "2026-12-16"]
+    snaps = [
+        {"5": {"name": "大盘份额", "metrics": {"昨日本店大盘份额": metric("昨日本店大盘份额", "4.76%")}},
+         "13": {"name": "口碑", "metrics": {"有效评分天数": metric("有效评分天数", 29), "低效房型占比": metric("低效房型占比", "62.5%")}}},
+        {"5": {"name": "大盘份额", "metrics": {"昨日本店大盘份额": metric("昨日本店大盘份额", "1.86%")}},
+         "13": {"name": "口碑", "metrics": {"有效评分天数": metric("有效评分天数", 29), "低效房型占比": metric("低效房型占比", "62.5%")}}},
+        {"5": {"name": "大盘份额", "metrics": {"昨日本店大盘份额": metric("昨日本店大盘份额", "2.44%")}},
+         "13": {"name": "口碑", "metrics": {"有效评分天数": metric("有效评分天数", 29), "低效房型占比": metric("低效房型占比", "75%")}}},
+    ]
+    wall = kpi_wall_html("meituan", list(zip(days, snaps)), days, snaps, delta, show)
+    assert "有效评分天数" not in wall
+    assert "kpi-card is-mixed" in wall
+    assert "首次 12-01" in wall and "上次 12-10" in wall and "本次 12-16" in wall
+    assert "kpi-vs-first" in wall and "越低越好" in wall
+
+    points = [(d, metric("得分", s, "分", 1), [1]) for d, s in zip(days, (70, 75, 78))]
+    for narrow in (False, True):
+        svg = trend(points, "meituan", narrow=narrow)
+        axis_x = float(re.search(r'class="trend-axis" x="([\d.]+)"', svg).group(1))
+        first_val_x = float(re.search(r'class="trend-val[^"]*" x="([\d.]+)"', svg).group(1))
+        assert first_val_x - axis_x >= 24.0

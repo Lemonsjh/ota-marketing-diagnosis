@@ -225,14 +225,14 @@ h3 { font-size: 16px; color: var(--ink); }
 /* KPI Sparkline Wall */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
 .kpi-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 13px 15px 11px;
+  padding: 14px 16px 12px;
   border-radius: 12px;
   background: #fafcfa;
   border: 1px solid var(--line);
@@ -242,19 +242,43 @@ h3 { font-size: 16px; color: var(--ink); }
 .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(18, 52, 42, 0.08); }
 .kpi-card.is-up { border-top-color: var(--up); background: #f8fcf9; }
 .kpi-card.is-down { border-top-color: var(--down); background: #fffbf9; }
-.kpi-top { display: flex; flex-wrap: wrap; min-height: 46px; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.kpi-card.is-mixed { border-top-color: var(--warn); background: #fffcf7; }
+.kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin-bottom: 6px; }
 .kpi-title {
-  font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.35;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 14.5px; font-weight: 700; color: var(--ink); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.kpi-top .delta-pill { font-size: 13px; padding: 1px 6px; flex-shrink: 0; }
-.kpi-val { font-size: 24px; font-weight: 800; color: var(--brand); line-height: 1.15; margin: 2px 0 6px; }
-.kpi-chart { margin: 2px 0 6px; }
-.kpi-spark { display: block; width: 100%; height: 46px; }
-.kpi-foot {
-  display: flex; justify-content: space-between; gap: 8px; padding-top: 6px;
-  border-top: 1px dashed var(--line-soft); font-size: 13px; color: var(--muted);
+.kpi-hint {
+  flex-shrink: 0; font-size: 11px; font-weight: 600; color: var(--muted);
+  background: #edf2ef; padding: 1px 6px; border-radius: 4px;
 }
+.kpi-main { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.kpi-val { font-size: 25px; font-weight: 800; color: var(--brand); line-height: 1.1; }
+.kpi-badge-wrap { display: inline-flex; align-items: center; gap: 5px; }
+.kpi-cmp-lbl { font-size: 12px; color: var(--muted); }
+.kpi-badge-wrap .delta-pill { font-size: 12.5px; padding: 1px 7px; }
+.kpi-chart { margin: 4px 0 8px; }
+.kpi-spark { display: block; width: 100%; height: 44px; }
+.kpi-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.kpi-stages.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kpi-st { display: flex; flex-direction: column; gap: 2px; }
+.kpi-st:nth-child(2):not(:last-child) { text-align: center; }
+.kpi-st:last-child { text-align: right; }
+.kpi-st-k { font-size: 11.5px; color: var(--muted); }
+.kpi-st-v { font-size: 13px; font-weight: 600; color: var(--ink); }
+.kpi-st.is-curr .kpi-st-v { color: var(--brand); font-weight: 700; }
+.kpi-vs-first {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--line-soft);
+  font-size: 12px; color: var(--muted);
+}
+.kpi-vs-first .delta-pill { font-size: 12px; padding: 1px 6px; }
 
 /* Diverging Score Movement Chart */
 .div-chart {
@@ -519,6 +543,9 @@ details.item-row[open] .sum-chevron { transform: rotate(90deg); color: var(--acc
   border-radius: 12px;
 }
 
+@media (max-width: 1180px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 820px) {
   .cmp-wrap { padding-inline: 12px; }
   main { padding: 14px 12px 64px; }
@@ -526,7 +553,7 @@ details.item-row[open] .sum-chevron { transform: rotate(90deg); color: var(--acc
   .cmp-card { padding: 16px; }
   .hero { grid-template-columns: 1fr; gap: 18px; }
   .hero-score { padding-right: 0; padding-bottom: 16px; border-right: 0; border-bottom: 1px solid var(--line-soft); }
-  .kpi-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
+  .kpi-grid { grid-template-columns: 1fr; }
   .div-row { grid-template-columns: 110px 1fr 82px; gap: 8px; }
   .gb-row { grid-template-columns: 1fr; gap: 8px; }
   .gb-deltas { justify-content: flex-start; }

@@ -118,7 +118,9 @@ def details(group, snapshots, dates, changes, anchor, history):
         versions = [s.get(key, {}) for s in snapshots]
         scores = [metric("得分", v.get("score"), "分", 1) for v in versions]
         rules = [v.get("rule") for v in versions]
-        score_series = [(day, metric("得分", snap.get(key, {}).get("score"), "分", 1)) for day, snap in history]
+        score_series = [(day, metric("得分", snap[key].get("score"), "分", 1)
+                         if key in snap and snap[key].get("rule") == rules[-1] else None)
+                        for day, snap in history]
         rows = [
             line("诊断得分", scores, rules, trend_cell=sparkline_svg(score_series, width=76, height=22, compact=True))
         ] if any(scores) else []

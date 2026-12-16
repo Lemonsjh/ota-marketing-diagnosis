@@ -238,18 +238,18 @@ h3 { font-size: 16px; color: var(--ink); }
 .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(18, 52, 42, 0.08); }
 .kpi-card.is-up { border-top-color: var(--up); background: #f8fcf9; }
 .kpi-card.is-down { border-top-color: var(--down); background: #fffbf9; }
-.kpi-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.kpi-top { display: flex; flex-wrap: wrap; min-height: 46px; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .kpi-title {
-  font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.35;
+  font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.35;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.kpi-top .delta-pill { font-size: 11.5px; padding: 1px 6px; flex-shrink: 0; }
+.kpi-top .delta-pill { font-size: 13px; padding: 1px 6px; flex-shrink: 0; }
 .kpi-val { font-size: 24px; font-weight: 800; color: var(--brand); line-height: 1.15; margin: 2px 0 6px; }
 .kpi-chart { margin: 2px 0 6px; }
 .kpi-spark { display: block; width: 100%; height: 46px; }
 .kpi-foot {
   display: flex; justify-content: space-between; gap: 8px; padding-top: 6px;
-  border-top: 1px dashed var(--line-soft); font-size: 11.5px; color: var(--muted);
+  border-top: 1px dashed var(--line-soft); font-size: 13px; color: var(--muted);
 }
 
 /* Diverging Score Movement Chart */
@@ -533,6 +533,7 @@ details.item-row[open] .sum-chevron { transform: rotate(90deg); color: var(--acc
   table { min-width: 640px; font-size: 15px; }
 }
 @media (max-width: 560px) {
+  .kpi-top {min-height:0}
   .trend-wrap.desktop {display:none}
   .trend-wrap.mobile {display:block;padding:4px 0}
   .trend-svg {max-height:none}

@@ -109,3 +109,16 @@ def test_review_rate_excluded_from_new_and_saved_history(tmp_path, monkeypatch):
     rows = history.collect(data, folder)["meituan"]
     assert len(rows) == 2 and all("reviews" not in items and "13" in items for _, items in rows)
     assert data["report_opening"]["reviews"]["platforms"][0]["rate"] == 0.25
+
+
+def test_charts_skip_subscores_and_break_on_missing_dates():
+    from marketing_diagnosis.history_charts import sparkline_svg, kpi_wall_html
+    from marketing_diagnosis.history_page import show
+    v = metric("评分", 4)
+    svg = sparkline_svg([("12-01", v), ("12-02", None), ("12-03", v)])
+    assert " L" not in svg and svg.count("<circle") == 2
+    flow = {"订单页到提交转化": v, **{f"访客{i}": v for i in range(9)}}
+    items = {"3": {"metrics": flow}, "9": {"metrics": {"ROI": metric("ROI", 2)}}}
+    days = ["2026-12-01", "2026-12-02"]
+    page = kpi_wall_html("ctrip", list(zip(days, [items, items])), days, [items, items], delta, show)
+    assert "ROI" in page and "订单页到提交转化" not in page

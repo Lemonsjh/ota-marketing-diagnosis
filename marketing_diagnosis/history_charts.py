@@ -7,13 +7,13 @@ from html import escape
 DASH = "—"
 _GOOD_STATES = frozenset({"已开通", "已报名", "已参与", "已参加", "已上传", "已配置", "已达标", "正常展示"})
 _BAD_STATES = frozenset({"未开通", "未报名", "未参与", "未参加", "未上传", "未配置", "未达标", "未展示"})
-_SKIP_KPI_LABEL = re.compile(r"^\d{4}-\d\d\s*·| · (?:流失|房费|RevPAR|出租率|间夜)")
+_SKIP_KPI_LABEL = re.compile(r"同行均值|竞争圈平均|排名|^\d{4}-\d\d\s*·| · (?:流失|房费|RevPAR|出租率|间夜)")
 _KPI_TIERS = (
     (0, "口碑评分", re.compile(r"评分")),
     (1, "转化效率", re.compile(r"转化率|点击率")),
     (2, "收益水平", re.compile(r"出租率|RevPAR|ADR|房费")),
     (3, "流量与订单", re.compile(r"订单|曝光|访客|浏览|间夜|份额")),
-    (4, "推广与服务", re.compile(r"ROI|回复率|未回复|点评率|HOS|PSI|信息分|排名|低效房型占比")),
+    (4, "推广与服务", re.compile(r"ROI|回复率|未回复|HOS|PSI|信息分|排名|低效房型占比")),
 )
 
 
@@ -66,11 +66,14 @@ def sparkline_svg(series, *, width=220, height=48, compact=False, uid="sp"):
             y = pad_y + span_y * (1.0 - ratio)
         pts.append((x, y, day, val))
 
-    line_d = " ".join(f"{'M' if i == 0 else 'L'}{p[0]:.1f} {p[1]:.1f}" for i, p in enumerate(pts))
+    line_d = " ".join(
+        f"{'M' if i == 0 or valid[i][0] != valid[i-1][0] + 1 else 'L'}{p[0]:.1f} {p[1]:.1f}"
+        for i, p in enumerate(pts)
+    )
     cls = "mini-spark" if compact else "kpi-spark"
     stroke_w = "1.8" if compact else "2.2"
     parts = [f'<svg class="{cls}" viewBox="0 0 {width} {height}" role="img" aria-label="趋势图">']
-    if not compact:
+    if not compact and len(valid) == len(series):
         gid = f"spg-{uid}"
         area_d = f"{line_d} L{pts[-1][0]:.1f} {height - 2:.1f} L{pts[0][0]:.1f} {height - 2:.1f} Z"
         parts.append(
@@ -84,7 +87,7 @@ def sparkline_svg(series, *, width=220, height=48, compact=False, uid="sp"):
         f'<path d="{line_d}" fill="none" stroke="{color}" stroke-width="{stroke_w}" '
         f'stroke-linecap="round" stroke-linejoin="round"/>'
     )
-    if compact:
+    if compact and len(valid) == len(series):
         lx, ly, lday, lval = pts[-1]
         parts.append(f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="2.6" fill="{color}"><title>{escape(lday)} · {escape(lval[0])}</title></circle>')
     else:
@@ -132,6 +135,10 @@ def kpi_wall_html(channel, history, selected_dates, selected_snapshots, delta_fn
                 continue
             if current_val[0] in (_GOOD_STATES | _BAD_STATES):
                 continue
+            if channel == "ctrip" and item_key == "3" and label in {
+                "列表曝光 / 访客规模", "曝光到详情转化", "详情到订单页转化", "订单页到提交转化", "竞争圈排名表现"
+            }:
+                continue
             if _SKIP_KPI_LABEL.search(label):
                 continue
             tier = None
@@ -161,22 +168,17 @@ def kpi_wall_html(channel, history, selected_dates, selected_snapshots, delta_fn
         return ""
 
     # Pick diverse KPIs (avoid duplicates of the same label / item) up to 8 cards
-    chosen, seen_keys = [], set()
     candidates.sort(key=lambda x: (x[0], x[1], x[2], x[4]))
-    for cand in candidates:
-        dedupe = (cand[3], cand[4])
-        if dedupe in seen_keys:
-            continue
-        seen_keys.add(dedupe)
-        chosen.append(cand)
-        if len(chosen) >= 8:
-            break
+    by_item = {}
+    for candidate in candidates:
+        by_item.setdefault(candidate[2], []).append(candidate)
+    chosen = [items[i] for i in range(8) for items in by_item.values() if len(items) > i][:8]
 
     cards = []
     for idx, (_, _, _, item_name, label, curr, prev, first, chg_html, state, series) in enumerate(chosen):
         spark = sparkline_svg(series, width=220, height=46, compact=False, uid=f"{channel}-{idx}")
         tone = "is-up" if state == 1 else "is-down" if state == -1 else ""
-        title = label if item_name in label or len(label) >= 10 else f"{item_name} · {label}"
+        title = f"{item_name} · {label}" if label in ("近30天订单", "成交金额") else label
         if len(selected_dates) == 3:
             foot = (
                 f'<span>首次 {show_fn(first)}</span>'
@@ -197,7 +199,7 @@ def kpi_wall_html(channel, history, selected_dates, selected_snapshots, delta_fn
     return (
         f'<section class="cmp-card">'
         f'<div class="sec-head"><h2>核心经营指标走势</h2>'
-        f'<span class="sec-note">展示全周期历次趋势 · 胶囊为{comparison}变化</span></div>'
+        f'<span class="sec-note">历次诊断趋势 · 变化值{comparison}</span></div>'
         f'<div class="kpi-grid">{"".join(cards)}</div>'
         f'</section>'
     )
@@ -220,7 +222,7 @@ def diverging_bars_html(breakdown_rows, delta_fn, metric_fn):
     max_abs = max(item[0] for item in ordered) or 1.0
     rows = []
     for abs_diff, signed_diff, link_html, chg_html in ordered:
-        pct = max(8.0, round(abs_diff / max_abs * 100.0, 1))
+        pct = round(abs_diff / max_abs * 100.0, 2)
         if signed_diff > 0:
             left_bar = ""
             right_bar = f'<span class="div-bar is-up" style="width:{pct}%"></span>'
@@ -272,7 +274,7 @@ def group_bars_html(group_entries, dates, delta_fn, show_fn):
             if num is None:
                 bars.append(f'<div class="gb-line"><span class="gb-empty">{lbl} {DASH}</span></div>')
             else:
-                pct = max(3.0, round(num / max_val * 100.0, 1)) if num > 0 else 0.0
+                pct = round(num / max_val * 100.0, 2) if num > 0 else 0.0
                 bars.append(
                     f'<div class="gb-line" title="{escape(heading)} · {lbl} {show_fn(val)}">'
                     f'<span class="gb-fill {cls}" style="width:{pct}%"></span>'

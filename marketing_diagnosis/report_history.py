@@ -6,6 +6,7 @@ import re
 import sqlite3
 from contextlib import closing
 from datetime import date, datetime
+from marketing_diagnosis.site_footer import add_footer
 from pathlib import Path
 
 from .history_metrics import snapshot
@@ -84,7 +85,7 @@ def publish(result, report_path):
     if not data:
         return None
     target = report_path.with_name("comparison.html")
-    target.write_text(render(result, data), encoding="utf-8")
+    target.write_text(add_footer(render(result, data)), encoding="utf-8")
     return target
 
 

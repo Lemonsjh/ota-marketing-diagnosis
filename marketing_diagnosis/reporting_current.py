@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from marketing_diagnosis.site_footer import add_footer
 from pathlib import Path
 from typing import Any
 
@@ -144,7 +145,7 @@ def build_markdown(result: dict[str, Any]) -> str:
 def write_reports(result: dict[str, Any], output_dir: str | Path) -> dict[str, str]:
     paths = _write_reports(result, output_dir)
     report_path = Path(paths["report_html"])
-    document = build_html(result)
+    document = add_footer(build_html(result))
     if plan_path := write_rectification(report_path, result):
         paths["rectification_html"] = plan_path
         document = link_rectification(document)

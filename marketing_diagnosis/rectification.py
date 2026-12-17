@@ -9,6 +9,7 @@ from io import BytesIO
 import json
 import logging
 import re
+from marketing_diagnosis.site_footer import add_footer
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -320,7 +321,7 @@ def write_rectification(report_path, result):
                          + f"<script>{zip_js}</script><script>{js}</script></body>", 1))
         path = Path(report_path).with_name(PLAN_FILENAME)
         # Write the complete page before publishing its link.
-        path.write_text(page, encoding="utf-8")
+        path.write_text(add_footer(page), encoding="utf-8")
         return str(path)
     except Exception:
         logging.getLogger(__name__).exception("Could not prepare the optional rectification plan")
